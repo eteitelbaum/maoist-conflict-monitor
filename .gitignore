@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.Renviron
+*.secret
+.streamlit/secrets.toml
+.ipynb_checkpoints/
+.DS_Store
+# model weights come from the Hugging Face Hub, not the repository
+*.safetensors
+*.bin
+hf_cache/
