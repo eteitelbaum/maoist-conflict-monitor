@@ -278,7 +278,7 @@ def draw(task, score):
         stats = [(f"{p['mae']:.3f}", "mean absolute error"), (f"{p['exact']:.1%}", "exact match"),
                  (f"{p['bins'][-1]['exact']:.0%}", "exact at 6+ deaths")]
         head = html.Div(className="panel wide", children=[
-            html.H3(f"Deaths: this app's pipeline on {DEATHS['served']['n']} test reports"),
+            html.H3(["Deaths", html.Span(f"{DEATHS['served']['n']} test reports", className="mv-sub")]),
             html.Div(className="mv-tiles", children=[
                 html.Div(className="stat", children=[html.Div(v, className="big"), html.Div(k, className="note")])
                 for v, k in stats])])
@@ -294,6 +294,7 @@ def draw(task, score):
         html.Div(className="stat", children=[html.Div(v, className="big"), html.Div(k, className="note")])
         for v, k in stats])
     return [html.Div(className="panel wide", children=[
-                html.H3(f"{TASKS[task]}: this app's model on {CLS[task]['served']['n']} test reports"), tiles]),
+                html.H3([TASKS[task], html.Span(f"{CLS[task]['served']['n']} test reports", className="mv-sub")]),
+                tiles]),
             compare_panel(task, score), curve_panel(task, score), label_panel(task), error_panel(task),
             confidence_panel(task)]
