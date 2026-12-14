@@ -275,10 +275,10 @@ def draw(task, score):
         if score not in DEATH_SCORES:
             score = "mae"
         p = DEATHS["served"]["pipeline"]
-        stats = [(f"{p['mae']:.3f}", "mean absolute error"), (f"{p['exact']:.1%}", "exact match"),
+        stats = [(f"{p['mae']:.3f}", f"mean absolute error ({DEATHS['served']['n']} test reports)"), (f"{p['exact']:.1%}", "exact match"),
                  (f"{p['bins'][-1]['exact']:.0%}", "exact at 6+ deaths")]
         head = html.Div(className="panel wide", children=[
-            html.H3(["Deaths", html.Span(f"{DEATHS['served']['n']} test reports", className="mv-sub")]),
+            html.H3("Deaths"),
             html.Div(className="mv-tiles", children=[
                 html.Div(className="stat", children=[html.Div(v, className="big"), html.Div(k, className="note")])
                 for v, k in stats])])
@@ -287,14 +287,14 @@ def draw(task, score):
         score = CLS[task]["headline"]
     s = CLS[task]["served"]["metrics"]
     head = CLS[task]["headline"]
-    stats = [(f"{s[head]:.3f}", F1_NAMES[head] + " (the paper's score)"), (f"{s['macro_f1']:.3f}", "macro F1")]
+    stats = [(f"{s[head]:.3f}", f"{F1_NAMES[head]} ({CLS[task]['served']['n']} test reports)"), (f"{s['macro_f1']:.3f}", "macro F1")]
     if "subset_accuracy" in s:
         stats.append((f"{s['subset_accuracy']:.0%}", "of reports with every label right"))
     tiles = html.Div(className="mv-tiles", children=[
         html.Div(className="stat", children=[html.Div(v, className="big"), html.Div(k, className="note")])
         for v, k in stats])
     return [html.Div(className="panel wide", children=[
-                html.H3([TASKS[task], html.Span(f"{CLS[task]['served']['n']} test reports", className="mv-sub")]),
+                html.H3(TASKS[task]),
                 tiles]),
             compare_panel(task, score), curve_panel(task, score), label_panel(task), error_panel(task),
             confidence_panel(task)]
