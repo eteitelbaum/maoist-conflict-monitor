@@ -7,10 +7,10 @@ Three tabs:
 - Map: a district map of the hand-coded incidents, 2005-2016. Filter changes recolor the
   districts without resending their shapes: the shapes load once from assets/, and a
   JavaScript style function (assets/map.js) colors them from the layer's `hideout`.
-- Code a report: sends a report to the coding server (SERVER_URL) and shows its answer;
-  the code is in coder.py.
 - Model performance: test-set scores of the served models next to the papers' models
   (models_tab.py, from data/model_views.json).
+- Code a report: sends a report to the coding server (SERVER_URL) and shows its answer;
+  the code is in coder.py.
 """
 
 import dash_leaflet as dl
@@ -91,8 +91,8 @@ app.layout = html.Div(className="page", children=[
     html.H1("Maoist Conflict Monitor"),
     dcc.Tabs(className="tabs", children=[
         dcc.Tab(label=f"Map of incidents, {FIRST_YEAR}–{LAST_YEAR}", children=map_tab),
-        dcc.Tab(label="Code a report", children=coder.layout()),
         dcc.Tab(label="Model performance", children=models_tab.layout()),
+        dcc.Tab(label="Code a report", children=coder.layout()),
     ]),
     dcc.Store(id="values"),  # each district's counts and rates, for the hover panel
 ])
