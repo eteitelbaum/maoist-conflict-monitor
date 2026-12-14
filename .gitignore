@@ -12,3 +12,4 @@ venv/
 *.safetensors
 *.bin
 hf_cache/
+server/llm_usage.json

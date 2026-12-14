@@ -8,13 +8,16 @@ FastAPI service that codes incident reports from India's Maoist insurgency. Thre
 | Action type (7 labels, any number) | [satp-conflibert-action-type](https://huggingface.co/eteitelbaum/satp-conflibert-action-type) | probability > 0.5 | micro F1 0.941 (0.942) |
 | Target type (9 labels, any number) | [satp-conflibert-target-type](https://huggingface.co/eteitelbaum/satp-conflibert-target-type) | calibrated probability ≥ 0.40 | micro F1 0.853 (0.859) |
 | Deaths |  [satp-flan-t5-large-deaths](https://huggingface.co/eteitelbaum/satp-flan-t5-large-deaths) | the number in Flan-T5's answer | MAE 0.156, 95.0% exact (same) |
+| Deaths, 3 or more | [Llama-3.3-70B-Instruct](https://huggingface.co/meta-llama/Llama-3.3-70B-Instruct) via Hugging Face Inference Providers | the paper's few-shot prompt (L4) | with Flan-T5: MAE 0.104, 95.9% exact |
 
-**Deaths.** Flan-T5 was trained on armed assaults and bombings only, so it runs when the action-type model finds one of those; other reports get 0 deaths with `estimated: false` (only 3% of other incidents have deaths, mostly kidnappings that also list an assault). A count of 3 or more is flagged `check`: the model is least accurate there (71% exact at 6+). An LLM check for those reports is to come.
+**Deaths.** Flan-T5 was trained on armed assaults and bombings only, so it runs when the action-type model finds one of those; other reports get 0 deaths with `estimated: false` (only 3% of other incidents have deaths, mostly kidnappings that also list an assault). Flan-T5 is least accurate for large counts (71% exact at 6+), so when it counts 3 or more (13% of test incidents), Llama-3.3-70B counts again with the paper's prompt (instruction and nine examples) and its count is used: 84% exact at 6+, MAE 0.079 on the validation set against 0.248 for Flan-T5 alone. The response gives both counts, `source` and `llm_status`. `check` is true when the two disagree (13% of the reports sent; Llama was right in 10 of 15 on the test set, Flan-T5 in 2) or when Llama could not be asked: no `HF_TOKEN`, the day's limit reached, no credit left (`out_of_credit`) or any other error. Then Flan-T5's count is used. Calls go one at a time, and after a failure the rest of that request skips Llama.
+
+**Cost.** About 600 tokens a call, so roughly $0.06 per 1,000 calls at DeepInfra's price. `SATP_LLM_DAILY_LIMIT` caps calls per day (default 500); the day's count is kept in `server/llm_usage.json`. For a public deployment use a fine-grained token that can only call Inference Providers, prepaid credit with auto-recharge off, and set it as a host secret.
 
 ## Endpoints
 
-- `GET /health`: `{"status": "ok", "models": [...]}` once the models are loaded
-- `GET /model-info`: for each model, its source, decision rule, test scores (ours and the paper's), F1 for each label, and how the low-confidence flag did on the test set
+- `GET /health`: `{"status": "ok", "models": [...], "llm": true}` once the models are loaded (`llm`: whether the LLM step is on)
+- `GET /model-info`: for each model, its source, decision rule, test scores (ours and the paper's), F1 for each label, and how the low-confidence flag did on the test set; for deaths, the LLM step's scores and today's call count
 - `POST /classify`: send `{"reports": ["...", ...]}` (1–50 reports, each 20–10,000 characters); get back one coding per report, in order, with every label's probability. Anything else gets a 422 with the reason
 
 **Low confidence.** A report is flagged when the perpetrator's top probability is below 0.8, or when an action or target label's probability is within 0.2 of its threshold (`close_calls`), or when no label passes. On the test sets the flag marks 4% of incidents for perpetrator, 8% for action type and 19% for target type, and catches 47%, 37% and 57% of the misses; flagged incidents were right 38–48% of the time, unflagged ones 89–97% (`flag_stats.json`; the cutoffs were chosen on these test sets).
@@ -27,13 +30,14 @@ From the repository root:
 python -m venv .venv && source .venv/bin/activate
 pip install -r server/requirements-dev.txt
 uvicorn main:app --app-dir server        # docs at http://127.0.0.1:8000/docs
-pytest server/tests                      # 18 tests
+pytest server/tests                      # 23 tests; a fake LLM, no calls
 ```
 
-`SATP_MODEL_DIR` loads the classifiers from a local folder instead of the Hub, `SATP_MODEL_REVISION` pins a Hub revision, and `SATP_DEATHS_MODEL` names another deaths model (Hub repo or folder).
+`SATP_MODEL_DIR` loads the classifiers from a local folder instead of the Hub, `SATP_MODEL_REVISION` pins a Hub revision, and `SATP_DEATHS_MODEL` names another deaths model (Hub repo or folder). `HF_TOKEN` turns on the LLM step; `SATP_LLM_MODEL`, `SATP_LLM_PROVIDER`, `SATP_LLM_DAILY_LIMIT` and `SATP_LLM_USAGE_FILE` change it (see `llm_deaths.py`).
 
 ## Checks that need the SATP data (not in this repository)
 
 - `check_test_set.py`: sends test incidents through `/classify` and compares them with the training run's saved predictions. On 200 per task: identical labels, probabilities within 0.0001
 - `check_deaths.py`: runs the deaths model on its 859 test incidents and compares with the paper run's saved outputs: all identical (MAE 0.156)
 - `make_flag_stats.py`: scores the low-confidence flags on the test sets and writes `flag_stats.json`
+- `check_llm_deaths.py`: runs an LLM on the 859 validation and test incidents (answers cached outside the repository) and compares with the paper's Llama-3.1-8B. `--provider openai` runs an OpenAI model for comparison
