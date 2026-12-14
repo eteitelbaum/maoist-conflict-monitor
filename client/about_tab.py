@@ -6,8 +6,7 @@ TEXT = """
 ## About This App
 
 The Maoist Conflict Monitor maps incidents in India's Maoist insurgency and shows how well
-machine learning models code reports of them. It was built as a final project for DATS 6401,
-Visualization of Complex Data, at George Washington University.
+machine learning models code reports of them.
 
 ## Data
 
@@ -80,9 +79,10 @@ time against 97% for the rest. For action the figures are 8%, 48% and 92%, and f
 
 - Incident reports from the [South Asia Terrorism Portal](https://www.satp.org), under its
   [terms of use](https://www.satp.org/disclaimer).
-- Coded data by Teitelbaum, Shaik and Sharma (2026), CC BY 4.0.
-- The models and their evaluation come from two working papers, "The Limits and Promise of
-  Automated Event Coding" (actor, action and target) and "From Narratives to Numbers" (deaths).
+- The coded data, the actor, action and target models and their evaluation come from Teitelbaum,
+  Shaik and Sharma (2026), ["The Limits and Promise of Automated Event Coding: Evidence from the
+  South Asia Terrorism Portal"](https://dx.doi.org/10.2139/ssrn.6163986), SSRN Working Paper.
+  The coded data are released under CC BY 4.0.
 - District boundaries and population from SHRUG 2.2 (Asher, Lunt, Matsuura and Novosad 2021),
   CC BY-NC-SA 4.0. Map tiles by Esri.
 - Code for the app at [github.com/eteitelbaum/maoist-conflict-monitor](https://github.com/eteitelbaum/maoist-conflict-monitor),

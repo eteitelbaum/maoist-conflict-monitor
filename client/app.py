@@ -72,7 +72,7 @@ the_map = html.Div(className="map-box", children=[
            children=[
         dl.TileLayer(url="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/"
                          "World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
-                     attribution="Tiles © Esri; boundaries: SHRUG (2011 Census)", maxZoom=16),
+                     attribution="Tiles © Esri, boundaries from SHRUG (2011 Census)", maxZoom=16),
         district_layer,
         state_layer,
     ]),
@@ -134,10 +134,10 @@ def recolor(state, years, perp_label, count_label, scale_label):
             if per_year else f"number of {count}, {period}")
     classes = ("pooled over every single year, so colors compare across years"
                if years[0] == years[1] else f"of the districts with at least one {count[:-1]}")
-    deaths_note = (" Deaths are as coded from SATP's reports: all sides, including attackers "
-                   "claimed killed; injuries are not included." if count == "deaths" else "")
+    deaths_note = (" Deaths are as coded from SATP's reports. They count all sides, including "
+                   "attackers claimed killed, but not injuries." if count == "deaths" else "")
     caption = (f"Each district's color is its {what}. Colors are {max(len(edges) - 1, 0)} quantile "
-               f"classes {classes}; light grey: no {count}.{deaths_note} {n_unmatched} of the "
+               f"classes {classes}, and light grey means no {count}.{deaths_note} {n_unmatched} of the "
                f"{len(inc):,} selected incidents have no matched district and are not on the map.")
     title = f"{measure} by District, {period}"
     return (hideout, values, legend, title, caption,
@@ -177,7 +177,7 @@ def hover_panel(feature, values, state):
                     html.Tr([html.Td("Deaths"), html.Td(f"{v['deaths']:,}"), html.Td(rate(v["deaths_rate"]))]),
                 ]),
             ]),
-            f"Population (2011): {population}"]
+            f"Population {population} (2011 Census)"]
 
 
 # --- Play button -------------------------------------------------------------------------
