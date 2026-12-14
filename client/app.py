@@ -3,18 +3,21 @@
 Run from the repository root:   python client/app.py     (http://127.0.0.1:8050)
 On a host:                      gunicorn --chdir client app:server
 
-Two tabs:
+Three tabs:
 - Map: a district map of the hand-coded incidents, 2005-2016. Filter changes recolor the
   districts without resending their shapes: the shapes load once from assets/, and a
   JavaScript style function (assets/map.js) colors them from the layer's `hideout`.
 - Code a report: sends a report to the coding server (SERVER_URL) and shows its answer;
   the code is in coder.py.
+- Model performance: test-set scores of the served models next to the papers' models
+  (models_tab.py, from data/model_views.json).
 """
 
 import dash_leaflet as dl
 from dash import Dash, Input, Output, State, callback, dcc, html, no_update
 
 import coder  # noqa: F401 -- registers the "Code a report" callbacks
+import models_tab  # the "Model performance" tab
 from mapdata import (EMPTY, FIRST_YEAR, INDIA_BOUNDS, LAST_YEAR, PERPETRATORS, STATE_BOUNDS,
                      STATE_IDS, STATE_NAMES, district_colors, filter_incidents, legend_labels)
 
@@ -89,6 +92,7 @@ app.layout = html.Div(className="page", children=[
     dcc.Tabs(className="tabs", children=[
         dcc.Tab(label=f"Map of incidents, {FIRST_YEAR}–{LAST_YEAR}", children=map_tab),
         dcc.Tab(label="Code a report", children=coder.layout()),
+        dcc.Tab(label="Model performance", children=models_tab.layout()),
     ]),
     dcc.Store(id="values"),  # each district's counts and rates, for the hover panel
 ])

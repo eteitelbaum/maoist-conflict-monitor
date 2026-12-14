@@ -63,3 +63,11 @@ table.compare { border-collapse: collapse; font-size: 0.85rem; width: 100%; }
 table.compare th, table.compare td { text-align: left; padding: 0.2rem 0.4rem 0.2rem 0; vertical-align: top;
                                      border-bottom: 1px solid #f0f0f0; }
 table.compare th { color: #666; font-weight: normal; }
+
+/* "Model performance" tab */
+.mv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(440px, 1fr)); gap: 0.9rem; }
+.mv-grid .panel.wide { grid-column: 1 / -1; }
+.mv-grid .panel .note { margin: 0 0 0.4rem; }
+.mv-tiles { display: flex; gap: 2.5rem; flex-wrap: wrap; }
+.stat .big { font-size: 2rem; font-weight: 600; line-height: 1.1; color: #191919; }
+.stat .note { margin: 0; }

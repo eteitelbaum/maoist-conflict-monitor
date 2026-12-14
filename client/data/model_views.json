@@ -1,0 +1,1707 @@
+{
+ "classification": {
+  "perpetrator": {
+   "served": {
+    "labels": [
+     "Security",
+     "Maoist",
+     "Unknown"
+    ],
+    "n": 992,
+    "confusion": [
+     [
+      400,
+      22,
+      5
+     ],
+     [
+      12,
+      506,
+      1
+     ],
+     [
+      7,
+      4,
+      35
+     ]
+    ],
+    "confidence": {
+     "score": "top probability",
+     "bands": [
+      {
+       "band": "under 0.60",
+       "n": 12,
+       "right": 0.4167
+      },
+      {
+       "band": "0.60–0.80",
+       "n": 31,
+       "right": 0.4516
+      },
+      {
+       "band": "0.80–0.95",
+       "n": 79,
+       "right": 0.8608
+      },
+      {
+       "band": "0.95 and over",
+       "n": 870,
+       "right": 0.9816
+      }
+     ],
+     "flagged": {
+      "share": 0.0433,
+      "right_flagged": 0.4419,
+      "right_not_flagged": 0.9715,
+      "misses_caught": 0.4706
+     }
+    },
+    "metrics": {
+     "micro_f1": 0.9486,
+     "macro_f1": 0.9044,
+     "weighted_f1": 0.9481
+    },
+    "per_label": [
+     {
+      "label": "Security",
+      "precision": 0.9547,
+      "recall": 0.9368,
+      "f1": 0.9456,
+      "support": 427
+     },
+     {
+      "label": "Maoist",
+      "precision": 0.9511,
+      "recall": 0.975,
+      "f1": 0.9629,
+      "support": 519
+     },
+     {
+      "label": "Unknown",
+      "precision": 0.8537,
+      "recall": 0.7609,
+      "f1": 0.8046,
+      "support": 46
+     }
+    ]
+   },
+   "headline": "weighted_f1",
+   "paper": [
+    {
+     "model": "BERT",
+     "fraction": 0.03125,
+     "train_n": 247,
+     "micro_f1": 0.7228,
+     "macro_f1": 0.4753,
+     "weighted_f1": 0.687
+    },
+    {
+     "model": "ConfliBERT",
+     "fraction": 0.03125,
+     "train_n": 247,
+     "micro_f1": 0.8367,
+     "macro_f1": 0.5701,
+     "weighted_f1": 0.8162
+    },
+    {
+     "model": "RoBERTa",
+     "fraction": 0.03125,
+     "train_n": 247,
+     "micro_f1": 0.7984,
+     "macro_f1": 0.544,
+     "weighted_f1": 0.7799
+    },
+    {
+     "model": "DistilBERT",
+     "fraction": 0.03125,
+     "train_n": 247,
+     "micro_f1": 0.8377,
+     "macro_f1": 0.5705,
+     "weighted_f1": 0.8169
+    },
+    {
+     "model": "XLNet",
+     "fraction": 0.03125,
+     "train_n": 247,
+     "micro_f1": 0.752,
+     "macro_f1": 0.5129,
+     "weighted_f1": 0.732
+    },
+    {
+     "model": "ELECTRA",
+     "fraction": 0.03125,
+     "train_n": 247,
+     "micro_f1": 0.5585,
+     "macro_f1": 0.286,
+     "weighted_f1": 0.4345
+    },
+    {
+     "model": "BERT",
+     "fraction": 0.0625,
+     "train_n": 495,
+     "micro_f1": 0.8881,
+     "macro_f1": 0.7126,
+     "weighted_f1": 0.8809
+    },
+    {
+     "model": "ConfliBERT",
+     "fraction": 0.0625,
+     "train_n": 495,
+     "micro_f1": 0.8911,
+     "macro_f1": 0.6079,
+     "weighted_f1": 0.87
+    },
+    {
+     "model": "RoBERTa",
+     "fraction": 0.0625,
+     "train_n": 495,
+     "micro_f1": 0.8942,
+     "macro_f1": 0.6098,
+     "weighted_f1": 0.8735
+    },
+    {
+     "model": "DistilBERT",
+     "fraction": 0.0625,
+     "train_n": 495,
+     "micro_f1": 0.8669,
+     "macro_f1": 0.5922,
+     "weighted_f1": 0.8466
+    },
+    {
+     "model": "XLNet",
+     "fraction": 0.0625,
+     "train_n": 495,
+     "micro_f1": 0.8881,
+     "macro_f1": 0.6067,
+     "weighted_f1": 0.8672
+    },
+    {
+     "model": "ELECTRA",
+     "fraction": 0.0625,
+     "train_n": 495,
+     "micro_f1": 0.88,
+     "macro_f1": 0.6013,
+     "weighted_f1": 0.8595
+    },
+    {
+     "model": "BERT",
+     "fraction": 0.125,
+     "train_n": 991,
+     "micro_f1": 0.9234,
+     "macro_f1": 0.8164,
+     "weighted_f1": 0.9214
+    },
+    {
+     "model": "ConfliBERT",
+     "fraction": 0.125,
+     "train_n": 991,
+     "micro_f1": 0.9214,
+     "macro_f1": 0.7701,
+     "weighted_f1": 0.9158
+    },
+    {
+     "model": "RoBERTa",
+     "fraction": 0.125,
+     "train_n": 991,
+     "micro_f1": 0.9093,
+     "macro_f1": 0.6592,
+     "weighted_f1": 0.8933
+    },
+    {
+     "model": "DistilBERT",
+     "fraction": 0.125,
+     "train_n": 991,
+     "micro_f1": 0.9062,
+     "macro_f1": 0.6178,
+     "weighted_f1": 0.885
+    },
+    {
+     "model": "XLNet",
+     "fraction": 0.125,
+     "train_n": 991,
+     "micro_f1": 0.8962,
+     "macro_f1": 0.6475,
+     "weighted_f1": 0.8827
+    },
+    {
+     "model": "ELECTRA",
+     "fraction": 0.125,
+     "train_n": 991,
+     "micro_f1": 0.9173,
+     "macro_f1": 0.6253,
+     "weighted_f1": 0.8964
+    },
+    {
+     "model": "BERT",
+     "fraction": 0.25,
+     "train_n": 1982,
+     "micro_f1": 0.9496,
+     "macro_f1": 0.9122,
+     "weighted_f1": 0.9492
+    },
+    {
+     "model": "ConfliBERT",
+     "fraction": 0.25,
+     "train_n": 1982,
+     "micro_f1": 0.9435,
+     "macro_f1": 0.8947,
+     "weighted_f1": 0.9436
+    },
+    {
+     "model": "RoBERTa",
+     "fraction": 0.25,
+     "train_n": 1982,
+     "micro_f1": 0.9456,
+     "macro_f1": 0.8996,
+     "weighted_f1": 0.9453
+    },
+    {
+     "model": "DistilBERT",
+     "fraction": 0.25,
+     "train_n": 1982,
+     "micro_f1": 0.9395,
+     "macro_f1": 0.8731,
+     "weighted_f1": 0.9384
+    },
+    {
+     "model": "XLNet",
+     "fraction": 0.25,
+     "train_n": 1982,
+     "micro_f1": 0.9456,
+     "macro_f1": 0.8986,
+     "weighted_f1": 0.9455
+    },
+    {
+     "model": "ELECTRA",
+     "fraction": 0.25,
+     "train_n": 1982,
+     "micro_f1": 0.9214,
+     "macro_f1": 0.7584,
+     "weighted_f1": 0.9145
+    },
+    {
+     "model": "BERT",
+     "fraction": 0.5,
+     "train_n": 3965,
+     "micro_f1": 0.9446,
+     "macro_f1": 0.8896,
+     "weighted_f1": 0.9444
+    },
+    {
+     "model": "ConfliBERT",
+     "fraction": 0.5,
+     "train_n": 3965,
+     "micro_f1": 0.9476,
+     "macro_f1": 0.9027,
+     "weighted_f1": 0.9474
+    },
+    {
+     "model": "RoBERTa",
+     "fraction": 0.5,
+     "train_n": 3965,
+     "micro_f1": 0.9526,
+     "macro_f1": 0.9088,
+     "weighted_f1": 0.9524
+    },
+    {
+     "model": "DistilBERT",
+     "fraction": 0.5,
+     "train_n": 3965,
+     "micro_f1": 0.9405,
+     "macro_f1": 0.8918,
+     "weighted_f1": 0.9402
+    },
+    {
+     "model": "XLNet",
+     "fraction": 0.5,
+     "train_n": 3965,
+     "micro_f1": 0.9496,
+     "macro_f1": 0.908,
+     "weighted_f1": 0.9492
+    },
+    {
+     "model": "ELECTRA",
+     "fraction": 0.5,
+     "train_n": 3965,
+     "micro_f1": 0.9456,
+     "macro_f1": 0.9002,
+     "weighted_f1": 0.9457
+    },
+    {
+     "model": "BERT",
+     "fraction": 1.0,
+     "train_n": 7930,
+     "micro_f1": 0.9496,
+     "macro_f1": 0.8931,
+     "weighted_f1": 0.9493
+    },
+    {
+     "model": "ConfliBERT",
+     "fraction": 1.0,
+     "train_n": 7930,
+     "micro_f1": 0.9516,
+     "macro_f1": 0.9066,
+     "weighted_f1": 0.9513
+    },
+    {
+     "model": "RoBERTa",
+     "fraction": 1.0,
+     "train_n": 7930,
+     "micro_f1": 0.9486,
+     "macro_f1": 0.9087,
+     "weighted_f1": 0.9484
+    },
+    {
+     "model": "DistilBERT",
+     "fraction": 1.0,
+     "train_n": 7930,
+     "micro_f1": 0.9526,
+     "macro_f1": 0.9004,
+     "weighted_f1": 0.9523
+    },
+    {
+     "model": "XLNet",
+     "fraction": 1.0,
+     "train_n": 7930,
+     "micro_f1": 0.9577,
+     "macro_f1": 0.9109,
+     "weighted_f1": 0.9573
+    },
+    {
+     "model": "ELECTRA",
+     "fraction": 1.0,
+     "train_n": 7930,
+     "micro_f1": 0.9536,
+     "macro_f1": 0.9081,
+     "weighted_f1": 0.9533
+    }
+   ],
+   "paper_llms": [
+    {
+     "model": "GPT-4o-mini",
+     "mode": "zeroshot",
+     "micro_f1": 0.8185,
+     "macro_f1": 0.6054,
+     "weighted_f1": 0.8108
+    },
+    {
+     "model": "GPT-4o-mini",
+     "mode": "fewshot",
+     "micro_f1": 0.8286,
+     "macro_f1": 0.6798,
+     "weighted_f1": 0.8369
+    },
+    {
+     "model": "GPT-4.1-mini",
+     "mode": "zeroshot",
+     "micro_f1": 0.88,
+     "macro_f1": 0.6785,
+     "weighted_f1": 0.8724
+    },
+    {
+     "model": "GPT-4.1-mini",
+     "mode": "fewshot",
+     "micro_f1": 0.8992,
+     "macro_f1": 0.7832,
+     "weighted_f1": 0.9046
+    },
+    {
+     "model": "GPT-5.2",
+     "mode": "zeroshot",
+     "micro_f1": 0.8891,
+     "macro_f1": 0.715,
+     "weighted_f1": 0.8842
+    },
+    {
+     "model": "GPT-5.2",
+     "mode": "fewshot",
+     "micro_f1": 0.8831,
+     "macro_f1": 0.7592,
+     "weighted_f1": 0.8819
+    }
+   ]
+  },
+  "action_type": {
+   "served": {
+    "labels": [
+     "armed_assault",
+     "arrest",
+     "bombing",
+     "infrastructure",
+     "surrender",
+     "seizure",
+     "abduction"
+    ],
+    "n": 986,
+    "threshold": 0.5,
+    "confidence": {
+     "score": "closest label's distance from the threshold",
+     "bands": [
+      {
+       "band": "no label passes",
+       "n": 5,
+       "right": 0.0
+      },
+      {
+       "band": "under 0.10",
+       "n": 34,
+       "right": 0.4412
+      },
+      {
+       "band": "0.10–0.20",
+       "n": 42,
+       "right": 0.5714
+      },
+      {
+       "band": "0.20–0.30",
+       "n": 44,
+       "right": 0.6136
+      },
+      {
+       "band": "0.30 and over",
+       "n": 861,
+       "right": 0.9373
+      }
+     ],
+     "flagged": {
+      "share": 0.0822,
+      "right_flagged": 0.4815,
+      "right_not_flagged": 0.9215,
+      "misses_caught": 0.3717
+     }
+    },
+    "metrics": {
+     "micro_f1": 0.9414,
+     "macro_f1": 0.9243,
+     "weighted_f1": 0.9413,
+     "subset_accuracy": 0.8854
+    },
+    "per_label": [
+     {
+      "label": "armed_assault",
+      "precision": 0.9528,
+      "recall": 0.9581,
+      "f1": 0.9554,
+      "support": 358,
+      "tp": 343,
+      "fp": 17,
+      "fn": 15
+     },
+     {
+      "label": "arrest",
+      "precision": 0.9934,
+      "recall": 0.9902,
+      "f1": 0.9918,
+      "support": 305,
+      "tp": 302,
+      "fp": 2,
+      "fn": 3
+     },
+     {
+      "label": "bombing",
+      "precision": 0.881,
+      "recall": 0.9737,
+      "f1": 0.925,
+      "support": 114,
+      "tp": 111,
+      "fp": 15,
+      "fn": 3
+     },
+     {
+      "label": "infrastructure",
+      "precision": 0.8785,
+      "recall": 0.8545,
+      "f1": 0.8664,
+      "support": 110,
+      "tp": 94,
+      "fp": 13,
+      "fn": 16
+     },
+     {
+      "label": "surrender",
+      "precision": 0.9872,
+      "recall": 0.9872,
+      "f1": 0.9872,
+      "support": 78,
+      "tp": 77,
+      "fp": 1,
+      "fn": 1
+     },
+     {
+      "label": "seizure",
+      "precision": 0.9052,
+      "recall": 0.8884,
+      "f1": 0.8967,
+      "support": 215,
+      "tp": 191,
+      "fp": 20,
+      "fn": 24
+     },
+     {
+      "label": "abduction",
+      "precision": 0.8667,
+      "recall": 0.8298,
+      "f1": 0.8478,
+      "support": 47,
+      "tp": 39,
+      "fp": 6,
+      "fn": 8
+     }
+    ]
+   },
+   "headline": "micro_f1",
+   "paper": [
+    {
+     "model": "BERT",
+     "fraction": 0.03125,
+     "train_n": 247,
+     "micro_f1": 0.1481,
+     "macro_f1": 0.0515,
+     "weighted_f1": 0.09
+    },
+    {
+     "model": "ConfliBERT",
+     "fraction": 0.03125,
+     "train_n": 247,
+     "micro_f1": 0.0431,
+     "macro_f1": 0.02,
+     "weighted_f1": 0.0409
+    },
+    {
+     "model": "RoBERTa",
+     "fraction": 0.03125,
+     "train_n": 247,
+     "micro_f1": 0.0,
+     "macro_f1": 0.0,
+     "weighted_f1": 0.0
+    },
+    {
+     "model": "DistilBERT",
+     "fraction": 0.03125,
+     "train_n": 247,
+     "micro_f1": 0.0,
+     "macro_f1": 0.0,
+     "weighted_f1": 0.0
+    },
+    {
+     "model": "XLNet",
+     "fraction": 0.03125,
+     "train_n": 247,
+     "micro_f1": 0.1723,
+     "macro_f1": 0.084,
+     "weighted_f1": 0.1592
+    },
+    {
+     "model": "ELECTRA",
+     "fraction": 0.03125,
+     "train_n": 247,
+     "micro_f1": 0.0016,
+     "macro_f1": 0.0008,
+     "weighted_f1": 0.0016
+    },
+    {
+     "model": "BERT",
+     "fraction": 0.0625,
+     "train_n": 495,
+     "micro_f1": 0.021,
+     "macro_f1": 0.0105,
+     "weighted_f1": 0.0207
+    },
+    {
+     "model": "ConfliBERT",
+     "fraction": 0.0625,
+     "train_n": 495,
+     "micro_f1": 0.6221,
+     "macro_f1": 0.2534,
+     "weighted_f1": 0.477
+    },
+    {
+     "model": "RoBERTa",
+     "fraction": 0.0625,
+     "train_n": 495,
+     "micro_f1": 0.5418,
+     "macro_f1": 0.2214,
+     "weighted_f1": 0.4163
+    },
+    {
+     "model": "DistilBERT",
+     "fraction": 0.0625,
+     "train_n": 495,
+     "micro_f1": 0.0,
+     "macro_f1": 0.0,
+     "weighted_f1": 0.0
+    },
+    {
+     "model": "XLNet",
+     "fraction": 0.0625,
+     "train_n": 495,
+     "micro_f1": 0.6778,
+     "macro_f1": 0.3464,
+     "weighted_f1": 0.5757
+    },
+    {
+     "model": "ELECTRA",
+     "fraction": 0.0625,
+     "train_n": 495,
+     "micro_f1": 0.0,
+     "macro_f1": 0.0,
+     "weighted_f1": 0.0
+    },
+    {
+     "model": "BERT",
+     "fraction": 0.125,
+     "train_n": 991,
+     "micro_f1": 0.6744,
+     "macro_f1": 0.3245,
+     "weighted_f1": 0.5692
+    },
+    {
+     "model": "ConfliBERT",
+     "fraction": 0.125,
+     "train_n": 991,
+     "micro_f1": 0.8,
+     "macro_f1": 0.5973,
+     "weighted_f1": 0.742
+    },
+    {
+     "model": "RoBERTa",
+     "fraction": 0.125,
+     "train_n": 991,
+     "micro_f1": 0.792,
+     "macro_f1": 0.5594,
+     "weighted_f1": 0.7279
+    },
+    {
+     "model": "DistilBERT",
+     "fraction": 0.125,
+     "train_n": 991,
+     "micro_f1": 0.6353,
+     "macro_f1": 0.2594,
+     "weighted_f1": 0.4879
+    },
+    {
+     "model": "XLNet",
+     "fraction": 0.125,
+     "train_n": 991,
+     "micro_f1": 0.8791,
+     "macro_f1": 0.7555,
+     "weighted_f1": 0.86
+    },
+    {
+     "model": "ELECTRA",
+     "fraction": 0.125,
+     "train_n": 991,
+     "micro_f1": 0.3225,
+     "macro_f1": 0.1083,
+     "weighted_f1": 0.2211
+    },
+    {
+     "model": "BERT",
+     "fraction": 0.25,
+     "train_n": 1982,
+     "micro_f1": 0.8064,
+     "macro_f1": 0.5931,
+     "weighted_f1": 0.7487
+    },
+    {
+     "model": "ConfliBERT",
+     "fraction": 0.25,
+     "train_n": 1982,
+     "micro_f1": 0.9126,
+     "macro_f1": 0.8929,
+     "weighted_f1": 0.9106
+    },
+    {
+     "model": "RoBERTa",
+     "fraction": 0.25,
+     "train_n": 1982,
+     "micro_f1": 0.8991,
+     "macro_f1": 0.7746,
+     "weighted_f1": 0.8808
+    },
+    {
+     "model": "DistilBERT",
+     "fraction": 0.25,
+     "train_n": 1982,
+     "micro_f1": 0.8616,
+     "macro_f1": 0.7143,
+     "weighted_f1": 0.8372
+    },
+    {
+     "model": "XLNet",
+     "fraction": 0.25,
+     "train_n": 1982,
+     "micro_f1": 0.9169,
+     "macro_f1": 0.8975,
+     "weighted_f1": 0.9159
+    },
+    {
+     "model": "ELECTRA",
+     "fraction": 0.25,
+     "train_n": 1982,
+     "micro_f1": 0.7091,
+     "macro_f1": 0.3475,
+     "weighted_f1": 0.6027
+    },
+    {
+     "model": "BERT",
+     "fraction": 0.5,
+     "train_n": 3965,
+     "micro_f1": 0.9124,
+     "macro_f1": 0.89,
+     "weighted_f1": 0.9112
+    },
+    {
+     "model": "ConfliBERT",
+     "fraction": 0.5,
+     "train_n": 3965,
+     "micro_f1": 0.9228,
+     "macro_f1": 0.9003,
+     "weighted_f1": 0.9222
+    },
+    {
+     "model": "RoBERTa",
+     "fraction": 0.5,
+     "train_n": 3965,
+     "micro_f1": 0.9255,
+     "macro_f1": 0.903,
+     "weighted_f1": 0.925
+    },
+    {
+     "model": "DistilBERT",
+     "fraction": 0.5,
+     "train_n": 3965,
+     "micro_f1": 0.917,
+     "macro_f1": 0.8934,
+     "weighted_f1": 0.9157
+    },
+    {
+     "model": "XLNet",
+     "fraction": 0.5,
+     "train_n": 3965,
+     "micro_f1": 0.9315,
+     "macro_f1": 0.9135,
+     "weighted_f1": 0.9312
+    },
+    {
+     "model": "ELECTRA",
+     "fraction": 0.5,
+     "train_n": 3965,
+     "micro_f1": 0.8947,
+     "macro_f1": 0.7719,
+     "weighted_f1": 0.8768
+    },
+    {
+     "model": "BERT",
+     "fraction": 1.0,
+     "train_n": 7930,
+     "micro_f1": 0.9353,
+     "macro_f1": 0.9143,
+     "weighted_f1": 0.9353
+    },
+    {
+     "model": "ConfliBERT",
+     "fraction": 1.0,
+     "train_n": 7930,
+     "micro_f1": 0.9416,
+     "macro_f1": 0.9246,
+     "weighted_f1": 0.9416
+    },
+    {
+     "model": "RoBERTa",
+     "fraction": 1.0,
+     "train_n": 7930,
+     "micro_f1": 0.934,
+     "macro_f1": 0.9116,
+     "weighted_f1": 0.9336
+    },
+    {
+     "model": "DistilBERT",
+     "fraction": 1.0,
+     "train_n": 7930,
+     "micro_f1": 0.9305,
+     "macro_f1": 0.9112,
+     "weighted_f1": 0.9302
+    },
+    {
+     "model": "XLNet",
+     "fraction": 1.0,
+     "train_n": 7930,
+     "micro_f1": 0.9347,
+     "macro_f1": 0.9191,
+     "weighted_f1": 0.9346
+    },
+    {
+     "model": "ELECTRA",
+     "fraction": 1.0,
+     "train_n": 7930,
+     "micro_f1": 0.9273,
+     "macro_f1": 0.9037,
+     "weighted_f1": 0.9269
+    }
+   ],
+   "paper_llms": [
+    {
+     "model": "GPT-4o-mini",
+     "mode": "zeroshot",
+     "micro_f1": 0.8567,
+     "macro_f1": 0.8249,
+     "weighted_f1": 0.8666
+    },
+    {
+     "model": "GPT-4o-mini",
+     "mode": "fewshot",
+     "micro_f1": 0.8922,
+     "macro_f1": 0.8759,
+     "weighted_f1": 0.8966
+    },
+    {
+     "model": "GPT-4.1-mini",
+     "mode": "zeroshot",
+     "micro_f1": 0.8934,
+     "macro_f1": 0.8822,
+     "weighted_f1": 0.8955
+    },
+    {
+     "model": "GPT-4.1-mini",
+     "mode": "fewshot",
+     "micro_f1": 0.8956,
+     "macro_f1": 0.8785,
+     "weighted_f1": 0.8985
+    },
+    {
+     "model": "GPT-5.2",
+     "mode": "zeroshot",
+     "micro_f1": 0.8931,
+     "macro_f1": 0.8704,
+     "weighted_f1": 0.8984
+    },
+    {
+     "model": "GPT-5.2",
+     "mode": "fewshot",
+     "micro_f1": 0.9101,
+     "macro_f1": 0.8886,
+     "weighted_f1": 0.9141
+    }
+   ]
+  },
+  "target_type": {
+   "served": {
+    "labels": [
+     "civilians",
+     "maoist",
+     "government_officials",
+     "security",
+     "private_property",
+     "mining_company",
+     "government_infrastructure",
+     "non_maoist_armed_group",
+     "no_target"
+    ],
+    "n": 982,
+    "threshold": 0.39999999999999997,
+    "confidence": {
+     "score": "closest label's distance from the threshold",
+     "bands": [
+      {
+       "band": "no label passes",
+       "n": 10,
+       "right": 0.0
+      },
+      {
+       "band": "under 0.10",
+       "n": 82,
+       "right": 0.3171
+      },
+      {
+       "band": "0.10–0.20",
+       "n": 99,
+       "right": 0.4747
+      },
+      {
+       "band": "0.20–0.30",
+       "n": 193,
+       "right": 0.6995
+      },
+      {
+       "band": "0.30 and over",
+       "n": 598,
+       "right": 0.9498
+      }
+     ],
+     "flagged": {
+      "share": 0.1945,
+      "right_flagged": 0.3822,
+      "right_not_flagged": 0.8887,
+      "misses_caught": 0.5728
+     }
+    },
+    "metrics": {
+     "micro_f1": 0.853,
+     "macro_f1": 0.7873,
+     "weighted_f1": 0.8585,
+     "subset_accuracy": 0.7902
+    },
+    "per_label": [
+     {
+      "label": "civilians",
+      "precision": 0.8258,
+      "recall": 0.805,
+      "f1": 0.8153,
+      "support": 159,
+      "tp": 128,
+      "fp": 27,
+      "fn": 31
+     },
+     {
+      "label": "maoist",
+      "precision": 0.9754,
+      "recall": 0.8862,
+      "f1": 0.9287,
+      "support": 448,
+      "tp": 397,
+      "fp": 10,
+      "fn": 51
+     },
+     {
+      "label": "government_officials",
+      "precision": 0.6316,
+      "recall": 0.9057,
+      "f1": 0.7442,
+      "support": 53,
+      "tp": 48,
+      "fp": 28,
+      "fn": 5
+     },
+     {
+      "label": "security",
+      "precision": 0.8257,
+      "recall": 0.8738,
+      "f1": 0.8491,
+      "support": 103,
+      "tp": 90,
+      "fp": 19,
+      "fn": 13
+     },
+     {
+      "label": "private_property",
+      "precision": 0.6279,
+      "recall": 0.8438,
+      "f1": 0.72,
+      "support": 64,
+      "tp": 54,
+      "fp": 32,
+      "fn": 10
+     },
+     {
+      "label": "mining_company",
+      "precision": 0.5,
+      "recall": 0.5714,
+      "f1": 0.5333,
+      "support": 7,
+      "tp": 4,
+      "fp": 4,
+      "fn": 3
+     },
+     {
+      "label": "government_infrastructure",
+      "precision": 0.6694,
+      "recall": 0.8438,
+      "f1": 0.7465,
+      "support": 96,
+      "tp": 81,
+      "fp": 40,
+      "fn": 15
+     },
+     {
+      "label": "non_maoist_armed_group",
+      "precision": 0.75,
+      "recall": 1.0,
+      "f1": 0.8571,
+      "support": 6,
+      "tp": 6,
+      "fp": 2,
+      "fn": 0
+     },
+     {
+      "label": "no_target",
+      "precision": 0.9127,
+      "recall": 0.8712,
+      "f1": 0.8915,
+      "support": 132,
+      "tp": 115,
+      "fp": 11,
+      "fn": 17
+     }
+    ]
+   },
+   "headline": "micro_f1",
+   "paper": [
+    {
+     "model": "BERT",
+     "fraction": 0.03125,
+     "train_n": 248,
+     "micro_f1": 0.4371,
+     "macro_f1": 0.0696,
+     "weighted_f1": 0.2628
+    },
+    {
+     "model": "ConfliBERT",
+     "fraction": 0.03125,
+     "train_n": 248,
+     "micro_f1": 0.0596,
+     "macro_f1": 0.0151,
+     "weighted_f1": 0.0568
+    },
+    {
+     "model": "RoBERTa",
+     "fraction": 0.03125,
+     "train_n": 248,
+     "micro_f1": 0.0,
+     "macro_f1": 0.0,
+     "weighted_f1": 0.0
+    },
+    {
+     "model": "DistilBERT",
+     "fraction": 0.03125,
+     "train_n": 248,
+     "micro_f1": 0.0,
+     "macro_f1": 0.0,
+     "weighted_f1": 0.0
+    },
+    {
+     "model": "XLNet",
+     "fraction": 0.03125,
+     "train_n": 248,
+     "micro_f1": 0.2013,
+     "macro_f1": 0.0458,
+     "weighted_f1": 0.1729
+    },
+    {
+     "model": "ELECTRA",
+     "fraction": 0.03125,
+     "train_n": 248,
+     "micro_f1": 0.0,
+     "macro_f1": 0.0,
+     "weighted_f1": 0.0
+    },
+    {
+     "model": "BERT",
+     "fraction": 0.0625,
+     "train_n": 496,
+     "micro_f1": 0.2572,
+     "macro_f1": 0.055,
+     "weighted_f1": 0.2075
+    },
+    {
+     "model": "ConfliBERT",
+     "fraction": 0.0625,
+     "train_n": 496,
+     "micro_f1": 0.3545,
+     "macro_f1": 0.0748,
+     "weighted_f1": 0.2825
+    },
+    {
+     "model": "RoBERTa",
+     "fraction": 0.0625,
+     "train_n": 496,
+     "micro_f1": 0.0,
+     "macro_f1": 0.0,
+     "weighted_f1": 0.0
+    },
+    {
+     "model": "DistilBERT",
+     "fraction": 0.0625,
+     "train_n": 496,
+     "micro_f1": 0.0,
+     "macro_f1": 0.0,
+     "weighted_f1": 0.0
+    },
+    {
+     "model": "XLNet",
+     "fraction": 0.0625,
+     "train_n": 496,
+     "micro_f1": 0.4564,
+     "macro_f1": 0.0872,
+     "weighted_f1": 0.3293
+    },
+    {
+     "model": "ELECTRA",
+     "fraction": 0.0625,
+     "train_n": 496,
+     "micro_f1": 0.0,
+     "macro_f1": 0.0,
+     "weighted_f1": 0.0
+    },
+    {
+     "model": "BERT",
+     "fraction": 0.125,
+     "train_n": 992,
+     "micro_f1": 0.4709,
+     "macro_f1": 0.0934,
+     "weighted_f1": 0.3526
+    },
+    {
+     "model": "ConfliBERT",
+     "fraction": 0.125,
+     "train_n": 992,
+     "micro_f1": 0.533,
+     "macro_f1": 0.1052,
+     "weighted_f1": 0.3839
+    },
+    {
+     "model": "RoBERTa",
+     "fraction": 0.125,
+     "train_n": 992,
+     "micro_f1": 0.5241,
+     "macro_f1": 0.0986,
+     "weighted_f1": 0.3721
+    },
+    {
+     "model": "DistilBERT",
+     "fraction": 0.125,
+     "train_n": 992,
+     "micro_f1": 0.405,
+     "macro_f1": 0.0833,
+     "weighted_f1": 0.3146
+    },
+    {
+     "model": "XLNet",
+     "fraction": 0.125,
+     "train_n": 992,
+     "micro_f1": 0.5566,
+     "macro_f1": 0.1469,
+     "weighted_f1": 0.4306
+    },
+    {
+     "model": "ELECTRA",
+     "fraction": 0.125,
+     "train_n": 992,
+     "micro_f1": 0.0,
+     "macro_f1": 0.0,
+     "weighted_f1": 0.0
+    },
+    {
+     "model": "BERT",
+     "fraction": 0.25,
+     "train_n": 1985,
+     "micro_f1": 0.6101,
+     "macro_f1": 0.2285,
+     "weighted_f1": 0.5192
+    },
+    {
+     "model": "ConfliBERT",
+     "fraction": 0.25,
+     "train_n": 1985,
+     "micro_f1": 0.7532,
+     "macro_f1": 0.4419,
+     "weighted_f1": 0.7174
+    },
+    {
+     "model": "RoBERTa",
+     "fraction": 0.25,
+     "train_n": 1985,
+     "micro_f1": 0.777,
+     "macro_f1": 0.4677,
+     "weighted_f1": 0.7472
+    },
+    {
+     "model": "DistilBERT",
+     "fraction": 0.25,
+     "train_n": 1985,
+     "micro_f1": 0.5945,
+     "macro_f1": 0.1991,
+     "weighted_f1": 0.4872
+    },
+    {
+     "model": "XLNet",
+     "fraction": 0.25,
+     "train_n": 1985,
+     "micro_f1": 0.7874,
+     "macro_f1": 0.5017,
+     "weighted_f1": 0.7657
+    },
+    {
+     "model": "ELECTRA",
+     "fraction": 0.25,
+     "train_n": 1985,
+     "micro_f1": 0.5326,
+     "macro_f1": 0.0994,
+     "weighted_f1": 0.3753
+    },
+    {
+     "model": "BERT",
+     "fraction": 0.5,
+     "train_n": 3971,
+     "micro_f1": 0.7745,
+     "macro_f1": 0.454,
+     "weighted_f1": 0.7409
+    },
+    {
+     "model": "ConfliBERT",
+     "fraction": 0.5,
+     "train_n": 3971,
+     "micro_f1": 0.8047,
+     "macro_f1": 0.5086,
+     "weighted_f1": 0.7808
+    },
+    {
+     "model": "RoBERTa",
+     "fraction": 0.5,
+     "train_n": 3971,
+     "micro_f1": 0.8152,
+     "macro_f1": 0.5156,
+     "weighted_f1": 0.7896
+    },
+    {
+     "model": "DistilBERT",
+     "fraction": 0.5,
+     "train_n": 3971,
+     "micro_f1": 0.7579,
+     "macro_f1": 0.4403,
+     "weighted_f1": 0.7226
+    },
+    {
+     "model": "XLNet",
+     "fraction": 0.5,
+     "train_n": 3971,
+     "micro_f1": 0.8342,
+     "macro_f1": 0.598,
+     "weighted_f1": 0.8265
+    },
+    {
+     "model": "ELECTRA",
+     "fraction": 0.5,
+     "train_n": 3971,
+     "micro_f1": 0.7231,
+     "macro_f1": 0.3242,
+     "weighted_f1": 0.6402
+    },
+    {
+     "model": "BERT",
+     "fraction": 1.0,
+     "train_n": 7943,
+     "micro_f1": 0.8311,
+     "macro_f1": 0.5689,
+     "weighted_f1": 0.8197
+    },
+    {
+     "model": "ConfliBERT",
+     "fraction": 1.0,
+     "train_n": 7943,
+     "micro_f1": 0.8522,
+     "macro_f1": 0.6195,
+     "weighted_f1": 0.849
+    },
+    {
+     "model": "RoBERTa",
+     "fraction": 1.0,
+     "train_n": 7943,
+     "micro_f1": 0.8589,
+     "macro_f1": 0.6244,
+     "weighted_f1": 0.8532
+    },
+    {
+     "model": "DistilBERT",
+     "fraction": 1.0,
+     "train_n": 7943,
+     "micro_f1": 0.8079,
+     "macro_f1": 0.514,
+     "weighted_f1": 0.7844
+    },
+    {
+     "model": "XLNet",
+     "fraction": 1.0,
+     "train_n": 7943,
+     "micro_f1": 0.856,
+     "macro_f1": 0.6298,
+     "weighted_f1": 0.8516
+    },
+    {
+     "model": "ELECTRA",
+     "fraction": 1.0,
+     "train_n": 7943,
+     "micro_f1": 0.8242,
+     "macro_f1": 0.524,
+     "weighted_f1": 0.7996
+    }
+   ],
+   "paper_llms": [
+    {
+     "model": "GPT-4o-mini",
+     "mode": "zeroshot",
+     "micro_f1": 0.5411,
+     "macro_f1": 0.5226,
+     "weighted_f1": 0.5889
+    },
+    {
+     "model": "GPT-4o-mini",
+     "mode": "fewshot",
+     "micro_f1": 0.5148,
+     "macro_f1": 0.5083,
+     "weighted_f1": 0.541
+    },
+    {
+     "model": "GPT-4.1-mini",
+     "mode": "zeroshot",
+     "micro_f1": 0.6555,
+     "macro_f1": 0.5764,
+     "weighted_f1": 0.6782
+    },
+    {
+     "model": "GPT-4.1-mini",
+     "mode": "fewshot",
+     "micro_f1": 0.5227,
+     "macro_f1": 0.521,
+     "weighted_f1": 0.5345
+    },
+    {
+     "model": "GPT-5.2",
+     "mode": "zeroshot",
+     "micro_f1": 0.6276,
+     "macro_f1": 0.5514,
+     "weighted_f1": 0.6987
+    },
+    {
+     "model": "GPT-5.2",
+     "mode": "fewshot",
+     "micro_f1": 0.6268,
+     "macro_f1": 0.5604,
+     "weighted_f1": 0.6526
+    }
+   ]
+  }
+ },
+ "deaths": {
+  "served": {
+   "n": 859,
+   "cutoff": 3,
+   "share_recounted": 0.1304,
+   "pipeline": {
+    "mae": 0.1036,
+    "exact": 0.9593,
+    "within_1": 0.9825,
+    "bins": [
+     {
+      "bin": "0",
+      "n": 319,
+      "mae": 0.047,
+      "exact": 0.9843
+     },
+     {
+      "bin": "1",
+      "n": 325,
+      "mae": 0.04,
+      "exact": 0.9662
+     },
+     {
+      "bin": "2",
+      "n": 102,
+      "mae": 0.0686,
+      "exact": 0.951
+     },
+     {
+      "bin": "3–5",
+      "n": 75,
+      "mae": 0.3067,
+      "exact": 0.8933
+     },
+     {
+      "bin": "6+",
+      "n": 38,
+      "mae": 0.8158,
+      "exact": 0.8421
+     }
+    ]
+   },
+   "t5_alone": {
+    "mae": 0.156,
+    "exact": 0.9499,
+    "within_1": 0.9779,
+    "bins": [
+     {
+      "bin": "0",
+      "n": 319,
+      "mae": 0.0658,
+      "exact": 0.9812
+     },
+     {
+      "bin": "1",
+      "n": 325,
+      "mae": 0.04,
+      "exact": 0.9662
+     },
+     {
+      "bin": "2",
+      "n": 102,
+      "mae": 0.0686,
+      "exact": 0.951
+     },
+     {
+      "bin": "3–5",
+      "n": 75,
+      "mae": 0.24,
+      "exact": 0.8667
+     },
+     {
+      "bin": "6+",
+      "n": 38,
+      "mae": 1.9737,
+      "exact": 0.7105
+     }
+    ]
+   },
+   "disagree": {
+    "n": 15,
+    "llama_right": 10,
+    "t5_right": 2
+   },
+   "pairs": {
+    "cap": 12,
+    "cells": [
+     {
+      "true": 0,
+      "pred": 0,
+      "n": 314
+     },
+     {
+      "true": 1,
+      "pred": 1,
+      "n": 314
+     },
+     {
+      "true": 2,
+      "pred": 2,
+      "n": 97
+     },
+     {
+      "true": 3,
+      "pred": 3,
+      "n": 45
+     },
+     {
+      "true": 4,
+      "pred": 4,
+      "n": 12
+     },
+     {
+      "true": 6,
+      "pred": 6,
+      "n": 10
+     },
+     {
+      "true": 5,
+      "pred": 5,
+      "n": 10
+     },
+     {
+      "true": 12,
+      "pred": 12,
+      "n": 7
+     },
+     {
+      "true": 7,
+      "pred": 7,
+      "n": 7
+     },
+     {
+      "true": 1,
+      "pred": 2,
+      "n": 5
+     },
+     {
+      "true": 1,
+      "pred": 0,
+      "n": 5
+     },
+     {
+      "true": 8,
+      "pred": 8,
+      "n": 4
+     },
+     {
+      "true": 10,
+      "pred": 10,
+      "n": 3
+     },
+     {
+      "true": 9,
+      "pred": 9,
+      "n": 3
+     },
+     {
+      "true": 2,
+      "pred": 1,
+      "n": 2
+     },
+     {
+      "true": 0,
+      "pred": 2,
+      "n": 2
+     },
+     {
+      "true": 2,
+      "pred": 0,
+      "n": 2
+     },
+     {
+      "true": 5,
+      "pred": 4,
+      "n": 2
+     },
+     {
+      "true": 5,
+      "pred": 0,
+      "n": 2
+     },
+     {
+      "true": 0,
+      "pred": 1,
+      "n": 2
+     },
+     {
+      "true": 2,
+      "pred": 3,
+      "n": 1
+     },
+     {
+      "true": 6,
+      "pred": 5,
+      "n": 1
+     },
+     {
+      "true": 3,
+      "pred": 8,
+      "n": 1
+     },
+     {
+      "true": 7,
+      "pred": 9,
+      "n": 1
+     },
+     {
+      "true": 11,
+      "pred": 11,
+      "n": 1
+     },
+     {
+      "true": 3,
+      "pred": 1,
+      "n": 1
+     },
+     {
+      "true": 12,
+      "pred": 2,
+      "n": 1
+     },
+     {
+      "true": 3,
+      "pred": 0,
+      "n": 1
+     },
+     {
+      "true": 1,
+      "pred": 4,
+      "n": 1
+     },
+     {
+      "true": 3,
+      "pred": 2,
+      "n": 1
+     },
+     {
+      "true": 0,
+      "pred": 9,
+      "n": 1
+     }
+    ]
+   }
+  },
+  "paper": [
+   {
+    "model": "NT5-small",
+    "kind": "fine-tuned",
+    "mae": 0.2934,
+    "exact": 0.9313,
+    "exact_6plus": 0.6842
+   },
+   {
+    "model": "IndicBART",
+    "kind": "fine-tuned",
+    "mae": 0.3341,
+    "exact": 0.8917,
+    "exact_6plus": 0.2632
+   },
+   {
+    "model": "ConfliBERT (Poisson)",
+    "kind": "fine-tuned",
+    "mae": 0.3702,
+    "exact": 0.8626,
+    "exact_6plus": 0.2895
+   },
+   {
+    "model": "mT5-base",
+    "kind": "fine-tuned",
+    "mae": 0.2747,
+    "exact": 0.9092,
+    "exact_6plus": 0.6053
+   },
+   {
+    "model": "Flan-T5-base",
+    "kind": "fine-tuned",
+    "mae": 0.2724,
+    "exact": 0.9453,
+    "exact_6plus": 0.7368
+   },
+   {
+    "model": "Flan-T5-large",
+    "kind": "fine-tuned",
+    "mae": 0.156,
+    "exact": 0.9499,
+    "exact_6plus": 0.7105
+   },
+   {
+    "model": "Flan-T5-XL-QLoRA",
+    "kind": "fine-tuned",
+    "mae": 0.1164,
+    "exact": 0.9593,
+    "exact_6plus": 0.8421
+   },
+   {
+    "model": "Llama-3.1-8B",
+    "kind": "prompted, no examples",
+    "mae": 0.234,
+    "exact": 0.9488,
+    "exact_6plus": 0.7895
+   },
+   {
+    "model": "Mistral-7B",
+    "kind": "prompted, no examples",
+    "mae": 0.3027,
+    "exact": 0.9441,
+    "exact_6plus": 0.7895
+   },
+   {
+    "model": "Mixtral-8×7B",
+    "kind": "prompted, no examples",
+    "mae": 0.2969,
+    "exact": 0.9546,
+    "exact_6plus": 0.8421
+   },
+   {
+    "model": "GPT-4o-mini",
+    "kind": "prompted, no examples",
+    "mae": 0.1327,
+    "exact": 0.9546,
+    "exact_6plus": 0.8421
+   },
+   {
+    "model": "Llama-3.1-8B, few-shot (L4)",
+    "kind": "prompted, nine examples",
+    "mae": 0.107,
+    "exact": null,
+    "exact_6plus": 0.895
+   }
+  ]
+ }
+}

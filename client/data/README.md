@@ -4,6 +4,7 @@
 |---|---|---|
 | `satp_incidents.csv` | One row per hand-coded incident (9,921; 2005–2016): every coded column except the two free-text ones (the summary and the coders' description of property damage), plus 2011 district IDs (`pc11_state_id`, `pc11_district_id`; 99 incidents unmatched) | SATP coded data (Teitelbaum, Shaik and Sharma 2026), CC BY 4.0. Built for the DATS 6401 midterm (`midterm/prep_data.py` in the course repository) from `code-satp` and its district crosswalk |
 | `examples.json` | Seven SATP reports for the live tab, each with its coded perpetrator, first action, first target and deaths; all from held-out test sets | Text: South Asia Terrorism Portal (https://www.satp.org), quoted as short examples for a course demonstration. Labels: SATP coded data, CC BY 4.0 |
+| `model_views.json` | Test-set scores for the Model performance tab: the served models' totals (per-label counts, confusion matrix, accuracy by confidence, death counts by hand-coded and predicted value) and the papers' model comparisons. Totals only, no report text | Written by `client/make_model_views.py` from the saved test predictions (`satp-production-models`) and the result tables in `code-satp/papers/`; every number is checked against the model READMEs, `server/flag_stats.json` and the papers |
 | `../assets/districts_2011.geojson` | 641 simplified 2011 Census districts with population | SHRUG 2.2, CC BY-NC-SA 4.0 |
 | `../assets/states_2011.geojson` | 35 simplified 2011 states | SHRUG 2.2, CC BY-NC-SA 4.0 |
 
