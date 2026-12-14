@@ -7,8 +7,7 @@ FastAPI service that codes incident reports from India's Maoist insurgency. Thre
 | Perpetrator (Security, Maoist, Unknown) | [satp-conflibert-perpetrator](https://huggingface.co/eteitelbaum/satp-conflibert-perpetrator) | most likely label | weighted F1 0.948 (0.951) |
 | Action type (7 labels, any number) | [satp-conflibert-action-type](https://huggingface.co/eteitelbaum/satp-conflibert-action-type) | probability > 0.5 | micro F1 0.941 (0.942) |
 | Target type (9 labels, any number) | [satp-conflibert-target-type](https://huggingface.co/eteitelbaum/satp-conflibert-target-type) | calibrated probability ≥ 0.40 | micro F1 0.853 (0.859) |
-
-| Deaths | [satp-flan-t5-large-deaths](https://huggingface.co/eteitelbaum/satp-flan-t5-large-deaths) | the number in Flan-T5's answer | MAE 0.156, 95.0% exact (same) |
+| Deaths |  [satp-flan-t5-large-deaths](https://huggingface.co/eteitelbaum/satp-flan-t5-large-deaths) | the number in Flan-T5's answer | MAE 0.156, 95.0% exact (same) |
 
 **Deaths.** Flan-T5 was trained on armed assaults and bombings only, so it runs when the action-type model finds one of those; other reports get 0 deaths with `estimated: false` (only 3% of other incidents have deaths, mostly kidnappings that also list an assault). A count of 3 or more is flagged `check`: the model is least accurate there (71% exact at 6+). An LLM check for those reports is to come.
 
