@@ -51,8 +51,8 @@ def layout():
             dcc.RadioItems(id="mv-score"),
             html.P("All scores are based on held-out test sets.", className="note"),
             html.P("The classifiers are fine-tuned ConfliBERT. Deaths come from fine-tuned Flan-T5-Large, with "
-                   "Llama-3.3-70B counting again when Flan-T5 finds 3 or more. See the About tab for "
-                   "more details.", className="note"),
+                   "Llama-3.3-70B counting again when Flan-T5 finds 3 or more.", className="note"),
+            html.P("See the About tab for more details.", className="note"),
         ]),
         html.Main(id="mv-panels", className="mv-grid"),
     ])
