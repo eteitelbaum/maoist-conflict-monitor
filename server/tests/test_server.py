@@ -30,15 +30,16 @@ def classify(client, reports):
 
 def test_health(client):
     body = client.get("/health").json()
-    assert body == {"status": "ok", "models": ["action_type", "perpetrator", "target_type"]}
+    assert body == {"status": "ok", "models": ["action_type", "perpetrator", "target_type", "t5"]}
 
 
 def test_model_info(client):
     info = client.get("/model-info").json()
-    assert set(info) == {"perpetrator", "action_type", "target_type"}
+    assert set(info) == {"perpetrator", "action_type", "target_type", "deaths"}
+    assert info["deaths"]["test_metrics"]["mae"] == pytest.approx(0.156)
     assert info["perpetrator"]["labels"] == ["Security", "Maoist", "Unknown"]
     assert info["target_type"]["threshold"] == pytest.approx(0.40)
-    for task in info.values():
+    for task in (info[t] for t in ("perpetrator", "action_type", "target_type")):
         assert task["test_metrics"] and task["paper_test_metrics"]
         assert 0 < task["low_confidence_on_test_set"]["share_flagged"] < 1
 
@@ -65,7 +66,6 @@ def test_shape_and_order(client):
     for task in ("action_type", "target_type"):
         assert all(0 <= p <= 1 for p in res[task]["probabilities"].values())
         assert set(res[task]["close_calls"]) <= set(res[task]["probabilities"])
-    assert res["deaths"] is None
     assert res["low_confidence"] == any(res[t]["low_confidence"]
                                         for t in ("perpetrator", "action_type", "target_type"))
 
@@ -92,3 +92,20 @@ def test_same_answer_alone_or_in_a_batch(client):
 ])
 def test_bad_requests_get_422(client, body):
     assert client.post("/classify", json=body).status_code == 422
+
+
+def test_deaths_counted_for_an_attack(client):
+    [res] = classify(client, [KILLING])
+    d = res["deaths"]
+    assert d["estimated"] and d["count"] == d["t5_count"] == 1 and not d["check"]
+
+
+def test_no_deaths_estimate_without_an_attack(client):
+    [res] = classify(client, [ARREST])
+    assert res["deaths"] == {"count": 0, "estimated": False, "t5_count": None, "t5_raw": None, "check": False}
+
+
+def test_large_count_is_flagged(client):
+    [res] = classify(client, ["CPI-Maoist cadres ambushed a Central Reserve Police Force (CRPF) patrol and "
+                              "killed 12 troopers in Sukma District."])
+    assert res["deaths"]["count"] == 12 and res["deaths"]["check"]

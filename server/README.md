@@ -1,6 +1,6 @@
 # Server
 
-FastAPI service that codes incident reports from India's Maoist insurgency. Three ConfliBERT models, fine-tuned on South Asia Terrorism Portal (SATP) summaries from 2005–2016, download from the Hugging Face Hub the first time the server starts (about 1.3 GB, cached afterwards) and load once.
+FastAPI service that codes incident reports from India's Maoist insurgency. Three ConfliBERT classifiers and a Flan-T5-Large death-count model, fine-tuned on South Asia Terrorism Portal (SATP) summaries from 2005–2016, download from the Hugging Face Hub the first time the server starts (about 4.4 GB, cached afterwards) and load once. The server needs about 5 GB of memory.
 
 | Task | Model on the Hub | Decision | Test score (paper) |
 |---|---|---|---|
@@ -8,7 +8,9 @@ FastAPI service that codes incident reports from India's Maoist insurgency. Thre
 | Action type (7 labels, any number) | [satp-conflibert-action-type](https://huggingface.co/eteitelbaum/satp-conflibert-action-type) | probability > 0.5 | micro F1 0.941 (0.942) |
 | Target type (9 labels, any number) | [satp-conflibert-target-type](https://huggingface.co/eteitelbaum/satp-conflibert-target-type) | calibrated probability ≥ 0.40 | micro F1 0.853 (0.859) |
 
-Deaths (Flan-T5, with an LLM check at 3 or more) are to come; `deaths` is `null` for now.
+| Deaths | [satp-flan-t5-large-deaths](https://huggingface.co/eteitelbaum/satp-flan-t5-large-deaths) | the number in Flan-T5's answer | MAE 0.156, 95.0% exact (same) |
+
+**Deaths.** Flan-T5 was trained on armed assaults and bombings only, so it runs when the action-type model finds one of those; other reports get 0 deaths with `estimated: false` (only 3% of other incidents have deaths, mostly kidnappings that also list an assault). A count of 3 or more is flagged `check`: the model is least accurate there (71% exact at 6+). An LLM check for those reports is to come.
 
 ## Endpoints
 
@@ -26,12 +28,13 @@ From the repository root:
 python -m venv .venv && source .venv/bin/activate
 pip install -r server/requirements-dev.txt
 uvicorn main:app --app-dir server        # docs at http://127.0.0.1:8000/docs
-pytest server/tests                      # 15 tests
+pytest server/tests                      # 18 tests
 ```
 
-`SATP_MODEL_DIR` loads the models from a local folder instead of the Hub, and `SATP_MODEL_REVISION` pins a Hub revision.
+`SATP_MODEL_DIR` loads the classifiers from a local folder instead of the Hub, `SATP_MODEL_REVISION` pins a Hub revision, and `SATP_DEATHS_MODEL` names another deaths model (Hub repo or folder).
 
 ## Checks that need the SATP data (not in this repository)
 
 - `check_test_set.py`: sends test incidents through `/classify` and compares them with the training run's saved predictions. On 200 per task: identical labels, probabilities within 0.0001
+- `check_deaths.py`: runs the deaths model on its 859 test incidents and compares with the paper run's saved outputs: all identical (MAE 0.156)
 - `make_flag_stats.py`: scores the low-confidence flags on the test sets and writes `flag_stats.json`
