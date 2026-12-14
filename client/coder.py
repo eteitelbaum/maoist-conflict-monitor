@@ -23,7 +23,7 @@ GRID, INK, INK_2 = "#e7e7e7", "#191919", "#666666"
 
 # Used until /model-info answers; the same values the server reports
 DEFAULT_RULES = {"perpetrator": 0.8, "action_type": 0.5, "target_type": 0.4}
-NAMES = {"perpetrator": "Who Acted", "action_type": "What They Did", "target_type": "Whom It Targeted"}
+NAMES = {"perpetrator": "Actor", "action_type": "Action", "target_type": "Target"}
 LLM_NOTES = {
     "no_token": "the Llama step is off on this server",
     "daily_limit": "the server's daily limit of Llama calls is used up",
@@ -59,6 +59,12 @@ def rules():
 def layout():
     return html.Div(className="coder", children=[
         html.Div(className="coder-input", children=[
+            html.H2("Code a Report With Our Pipeline"),
+            html.P(className="note", children=[
+                "Pick an example or paste a report, then press Code It. Three fine-tuned ConfliBERT "
+                "models code the actor, the action and the target. When the action is an armed assault "
+                "or a bombing, Flan-T5-Large counts the deaths, and Llama-3.3-70B counts again when "
+                "Flan-T5 finds 3 or more. See the About tab for more."]),
             html.Label("Start From an Example", htmlFor="example", className="ctl"),
             dcc.Dropdown(id="example", clearable=False, value=0,
                          options=[{"label": e["label"], "value": i} for i, e in enumerate(EXAMPLES)]),
@@ -73,11 +79,44 @@ def layout():
                 "Edit one, or paste your own."]),
         ]),
         dcc.Loading(type="dot", color=PICKED, parent_className="coding-wrap", children=html.Div(id="coding", className="coding",
-                    children=html.P("Press “Code It” to code the report.", className="note"))),
+                    children=[pipeline(None), html.P("Press Code It to code the report.", className="note")])),
     ])
 
 
 # --- Pieces of the answer ----------------------------------------------------------------
+def pipeline(coding, llm_name="Llama-3.3-70B"):
+    """The pipeline's three steps. With a coding, each step says what it did for this report."""
+    def step(title, model, what, ran=None):
+        kind = "idle" if ran is None else ("ran" if ran else "skipped")
+        return html.Div(className=f"step {kind}", children=[
+            html.B(title), html.Span(model, className="model"), html.Span(what, className="what")])
+
+    if coding is None:
+        steps = [step("Actor, Action, Target", "ConfliBERT", "codes every report"),
+                 step("Deaths", "Flan-T5-Large", "counts deaths in armed assaults and bombings"),
+                 step("Second Count", llm_name, "counts again when Flan-T5 finds 3 or more")]
+    else:
+        d = coding["deaths"]
+        actions = coding["action_type"]["labels"]
+        coded = f"{pretty(coding['perpetrator']['label'])}, {', '.join(map(pretty, actions)) or 'no action'}"
+        if d["estimated"]:
+            t5 = step("Deaths", "Flan-T5-Large", f"counted {d['t5_count']}", True)
+        else:
+            t5 = step("Deaths", "Flan-T5-Large", "skipped, no armed assault or bombing", False)
+        if d["llm_status"] == "answered":
+            llm = step("Second Count", llm_name, f"counted {d['llm_count']}", True)
+        elif not d["estimated"]:
+            llm = step("Second Count", llm_name, "skipped", False)
+        elif d["llm_status"] == "not_needed":
+            llm = step("Second Count", llm_name, "not needed, under 3", False)
+        else:
+            llm = step("Second Count", llm_name, f"not run, {LLM_NOTES[d['llm_status']]}", False)
+        steps = [step("Actor, Action, Target", "ConfliBERT", coded, True), t5, llm]
+    arrow = html.Span("→", className="arrow")
+    return html.Div(className="pipeline", children=[steps[0], arrow, steps[1], arrow, steps[2]])
+
+
+# ------------------------------------------------------------------------------------------
 def status(kind, text):
     """A status badge: icon and words, never color alone."""
     icon = {"good": "✓", "warning": "⚠", "critical": "✕"}[kind]
@@ -105,7 +144,7 @@ def prob_chart(task, result, cut):
         width=0.6, text=[f"{probs[lab]:.2f}" for lab in order], textposition="outside",
         textfont=dict(color=INK, size=12), cliponaxis=False,
         customdata=[tip(lab) for lab in order],
-        hovertemplate="%{y}: %{x:.2f}<br>%{customdata}<extra></extra>",
+        hovertemplate="%{y} %{x:.2f}<br>%{customdata}<extra></extra>",
     ))
     line_name = f"flag below {cut:.2f}" if task == "perpetrator" else f"threshold {cut:.2f}"
     fig.add_vline(x=cut, line=dict(color=INK_2, width=1.5, dash="dash"),
@@ -124,12 +163,12 @@ def prob_chart(task, result, cut):
 
 def classifier_panel(task, result, cut):
     if task == "perpetrator":
-        flag = (status("warning", f"Low confidence: top probability under {cut:.2f}")
+        flag = (status("warning", f"Low confidence because the top probability is under {cut:.2f}")
                 if result["low_confidence"] else status("good", "Confident"))
     elif not result["labels"]:
-        flag = status("warning", "Low confidence: no label passes the threshold")
+        flag = status("warning", "Low confidence because no label passes the threshold")
     elif result["close_calls"]:
-        flag = status("warning", "Low confidence: a close call (within 0.20 of the threshold)")
+        flag = status("warning", "Low confidence because of a close call, within 0.20 of the threshold")
     else:
         flag = status("good", "Confident")
     return html.Section(className="panel", children=[
@@ -140,38 +179,39 @@ def deaths_tile(d, llm_name):
     if not d["estimated"]:
         return html.Section(className="panel tile", children=[
             html.H3("Deaths"), html.Div("0", className="big"),
-            html.P("Not counted: the models count deaths only when they find an armed assault "
+            html.P("Not counted. The models count deaths only when they find an armed assault "
                    "or a bombing, and found neither.", className="note")])
     t5 = f"Flan-T5 counted {d['t5_count']}"
     if d["llm_status"] == "not_needed":
         how = f"{t5}. Under 3, so no second count."
     elif d["llm_status"] == "answered":
-        agree = "agree" if d["llm_count"] == d["t5_count"] else "disagree; Llama's count is used"
-        how = f"{t5}; {llm_name} counted {d['llm_count']} (they {agree})."
+        agree = ("They agree." if d["llm_count"] == d["t5_count"]
+                 else "They disagree, and Llama's count is used.")
+        how = f"{t5} and {llm_name} counted {d['llm_count']}. {agree}"
     else:
         how = f"{t5}. A second count was due, but {LLM_NOTES[d['llm_status']]}."
-    flag = (status("warning", "Check this count: the two models disagree or only one counted")
+    flag = (status("warning", "Check this count because the two models disagree or only one counted")
             if d["check"] else None)
     return html.Section(className="panel tile", children=[
         html.H3("Deaths"), html.Div(str(d["count"]), className="big"),
         html.P(how, className="note"), flag,
-        html.P("All sides, including attackers claimed killed; injuries are not counted.",
+        html.P("All sides, including attackers claimed killed. Injuries are not counted.",
                className="note")])
 
 
 def compare_table(coding, coded):
     """The SATP-coded labels next to the model's, for a report from the test sets."""
-    model = {"Who acted": pretty(coding["perpetrator"]["label"]),
-             "What they did": ", ".join(map(pretty, coding["action_type"]["labels"])) or "none",
-             "Whom it targeted": ", ".join(map(pretty, coding["target_type"]["labels"])) or "none",
+    model = {"Actor": pretty(coding["perpetrator"]["label"]),
+             "Action": ", ".join(map(pretty, coding["action_type"]["labels"])) or "none",
+             "Target": ", ".join(map(pretty, coding["target_type"]["labels"])) or "none",
              "Deaths": str(coding["deaths"]["count"])}
-    hand = {"Who acted": pretty(coded["perpetrator"]), "What they did": pretty(coded["first_action"]),
-            "Whom it targeted": pretty(coded["first_target"]), "Deaths": str(coded["deaths"])}
+    hand = {"Actor": pretty(coded["perpetrator"]), "Action": pretty(coded["first_action"]),
+            "Target": pretty(coded["first_target"]), "Deaths": str(coded["deaths"])}
     head = html.Thead(html.Tr([html.Th(""), html.Th("Model"), html.Th("Hand-coded")]))
     body = html.Tbody([html.Tr([html.Td(k), html.Td(model[k]), html.Td(hand[k])]) for k in model])
     return html.Section(className="panel", children=[
         html.H3("Model vs. Hand-Coded"), html.Table([head, body], className="compare"),
-        html.P("Hand-coded: the first action and target the coders recorded.", className="note")])
+        html.P("Hand-coded shows the first action and target the coders recorded.", className="note")])
 
 
 # --- Callbacks ---------------------------------------------------------------------------
@@ -196,12 +236,13 @@ def code_report(_, text, i):
     coding = r.json()["results"][0]
     cut = rules()
 
-    overall = (status("warning", "Low confidence: check the flags below before using this coding")
+    overall = (status("warning", "Low confidence, so check the flags below before using this coding")
                if coding["low_confidence"] else status("good", "All three classifiers are confident"))
     panels = [classifier_panel(t, coding[t], cut[t])
               for t in ("perpetrator", "action_type", "target_type")]
-    side = [deaths_tile(coding["deaths"], cut["llm_model"].split("/")[-1])]
+    side = [deaths_tile(coding["deaths"], cut["llm_model"].split("/")[-1].replace("-Instruct", ""))]
     if text == EXAMPLES[i]["text"].strip():
         side.append(compare_table(coding, EXAMPLES[i]["coded"]))
-    return [overall, html.Div(className="answer", children=[
+    return [pipeline(coding, cut["llm_model"].split("/")[-1].replace("-Instruct", "")), overall,
+            html.Div(className="answer", children=[
         html.Div(panels, className="charts"), html.Div(side, className="side")])]

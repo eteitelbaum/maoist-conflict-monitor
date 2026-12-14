@@ -10,7 +10,7 @@ Four tabs:
 - Model performance: test-set scores of the served models next to the papers' models
   (models_tab.py, from data/model_views.json).
 - Code a report: sends a report to the coding server (SERVER_URL) and shows its answer;
-  the code is in coder.py.
+  the code is in coder.py, with a row showing which pipeline steps ran.
 - About: data, models and scores (about_tab.py).
 """
 
