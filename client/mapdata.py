@@ -1,0 +1,156 @@
+"""Data and color logic for the district map. No Dash code here, so it can be tested alone.
+
+The map reads two things built here:
+  - DISTRICTS: one row per 2011 Census district (ID, name, state, population)
+  - district_colors(): for the current filters, each district's value and color
+The browser already has the district shapes (assets/districts_2011.geojson); the app sends
+it only the colors, through the GeoJSON layer's `hideout`.
+"""
+
+import json
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+HERE = Path(__file__).resolve().parent
+ASSETS = HERE / "assets"
+DATA = HERE / "data"
+
+# --- Incidents --------------------------------------------------------------------------
+# One row per hand-coded incident, 2005-2016, with its 2011 district ID (99 have none).
+# IDs are text with leading zeros ("07"): read as numbers they would not match the shapes.
+INCIDENTS = pd.read_csv(DATA / "satp_incidents.csv",
+                        dtype={"pc11_state_id": str, "pc11_district_id": str})
+FIRST_YEAR, LAST_YEAR = int(INCIDENTS["year"].min()), int(INCIDENTS["year"].max())
+
+# radio label -> value in the perpetrator column (None = everyone). "Unknown" is the third
+# label the perpetrator classifier predicts; 7 incidents with other codes show only under All.
+PERPETRATORS = {"All": None, "Maoists": "Maoist", "Security forces": "Security", "Unknown": "Unknown"}
+
+# --- Districts --------------------------------------------------------------------------
+_shapes = json.loads((ASSETS / "districts_2011.geojson").read_text())
+DISTRICTS = pd.DataFrame([f["properties"] for f in _shapes["features"]])[
+    ["pc11_state_id", "pc11_district_id", "district_name", "population"]]
+
+# Mainland only: Lakshadweep (31) and the Andaman and Nicobar Islands (35) have no incidents.
+ISLANDS = {"31", "35"}
+
+
+def _bounds(features):
+    """[[south, west], [north, east]] around the features, the order Leaflet wants.
+    GeoJSON coordinates are [lon, lat], so they are swapped here."""
+    lons, lats = [], []
+
+    def walk(c):
+        if isinstance(c[0], (int, float)):
+            lons.append(c[0])
+            lats.append(c[1])
+        else:
+            for part in c:
+                walk(part)
+
+    for f in features:
+        walk(f["geometry"]["coordinates"])
+    return [[min(lats), min(lons)], [max(lats), max(lons)]]
+
+
+INDIA_BOUNDS = _bounds([f for f in _shapes["features"]
+                        if f["properties"]["pc11_state_id"] not in ISLANDS])
+# SATP state name -> its 2011 state ID: the ID most of its incidents carry. Telangana's carry
+# Andhra Pradesh's, since Telangana was part of Andhra Pradesh in 2011. (7 incidents in four
+# states are matched to a district across the state border; they count, but lie outside the view.)
+STATE_IDS = (INCIDENTS.dropna(subset=["pc11_state_id"]).groupby("state")["pc11_state_id"]
+             .agg(lambda s: [s.mode()[0]]).to_dict())
+STATE_BOUNDS = {state: _bounds([f for f in _shapes["features"]
+                                if f["properties"]["pc11_state_id"] in ids])
+                for state, ids in STATE_IDS.items()}
+del _shapes  # the shapes themselves stay in the browser
+STATE_NAMES = {f["properties"]["pc11_state_id"]: f["properties"]["state_name"]
+               for f in json.loads((ASSETS / "states_2011.geojson").read_text())["features"]}
+
+# --- Colors -----------------------------------------------------------------------------
+# ColorBrewer OrRd, as in the midterm, by number of classes; grey = no incidents.
+ORRD = {3: ["#fee8c8", "#fdbb84", "#e34a33"],
+        4: ["#fef0d9", "#fdcc8a", "#fc8d59", "#d7301f"],
+        5: ["#fef0d9", "#fdcc8a", "#fc8d59", "#e34a33", "#b30000"]}
+EMPTY = "#eeeeee"
+
+
+def filter_incidents(state, years, perpetrator):
+    """Incidents in the state (or all), year range and perpetrator (None = everyone)."""
+    out = INCIDENTS[INCIDENTS["year"].between(years[0], years[1])]
+    if state != "All states":
+        out = out[out["state"] == state]
+    if perpetrator is not None:
+        out = out[out["perpetrator"] == perpetrator]
+    return out
+
+
+def class_breaks(values, k=5, decimals=1):
+    """Quantile class edges: k classes with about equal numbers of districts (the midterm's rule).
+    Rounded for a readable legend, outer edges rounded outward so every value fits; repeated
+    edges dropped; fewer than 3 classes falls back to 3 equal classes from 0 to the maximum."""
+    v = pd.Series(values).dropna()
+    scale = 10 ** decimals
+    edges = np.round(v.quantile(np.linspace(0, 1, k + 1)).to_numpy(), decimals)
+    edges[0] = np.floor(v.min() * scale) / scale
+    edges[-1] = np.ceil(v.max() * scale) / scale
+    edges = sorted(set(edges.tolist()))
+    if len(edges) < 4:
+        top = edges[-1]
+        edges = [0, round(top / 3, decimals + 1), round(2 * top / 3, decimals + 1), top]
+    return edges
+
+
+def _values(inc, n_years, per_year):
+    """Each district's incidents, rate (per 100,000 people per year) and the value mapped."""
+    counts = inc.groupby("pc11_district_id").size()
+    out = DISTRICTS.set_index("pc11_district_id")[["population"]].copy()
+    out["incidents"] = counts.reindex(out.index, fill_value=0).astype(int)
+    # per year, so the rate doesn't grow with the number of years selected
+    out["rate"] = (out["incidents"] / out["population"] / n_years * 100_000).round(2)
+    out["value"] = out["rate" if per_year else "incidents"].where(out["incidents"] > 0)
+    return out
+
+
+def district_colors(state, years, perpetrator, per_year):
+    """Everything the map needs for one set of filters.
+
+    Returns (table, edges, colors): table has one row per district (incidents, rate, color);
+    edges and colors are the legend's classes. Edges come from the districts with incidents.
+    For a single year (as when the play button steps through the years) they come from every
+    single year pooled, so a color means the same number in each year of the animation.
+    """
+    n_years = years[1] - years[0] + 1
+    table = _values(filter_incidents(state, years, perpetrator), n_years, per_year)
+    decimals = 2 if per_year else 0
+
+    if n_years == 1:
+        pooled = pd.concat([_values(filter_incidents(state, (y, y), perpetrator), 1, per_year)["value"]
+                            for y in range(FIRST_YEAR, LAST_YEAR + 1)])
+    else:
+        pooled = table["value"]
+    if pooled.dropna().empty:
+        table["color"] = EMPTY
+        return table, [], []
+
+    edges = class_breaks(pooled, decimals=decimals)
+    colors = ORRD[len(edges) - 1]
+    # a class includes its lower edge; the top class also includes the maximum
+    k = np.clip(np.searchsorted(edges, table["value"], side="right") - 1, 0, len(colors) - 1)
+    table["color"] = np.where(table["value"].notna(), np.array(colors)[k], EMPTY)
+    return table, edges, colors
+
+
+def legend_labels(edges, decimals):
+    """'1–3', '4–9', ...: for whole-number counts a class ends one below the next one's start."""
+    def fmt(x):
+        return f"{x:,.{decimals}f}"
+
+    labels = []
+    for i, (lo, hi) in enumerate(zip(edges[:-1], edges[1:])):
+        if decimals == 0 and i < len(edges) - 2:
+            hi = hi - 1
+        labels.append(fmt(lo) if lo == hi else f"{fmt(lo)}–{fmt(hi)}")
+    return labels

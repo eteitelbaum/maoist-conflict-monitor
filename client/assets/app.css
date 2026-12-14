@@ -1,0 +1,27 @@
+/* Layout for the Dash client. Dash loads every .css file in assets/ by itself. */
+body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #222; }
+.page { padding: 0.5rem 1.5rem 1.5rem; }
+h1 { font-size: 1.6rem; margin: 0.6rem 0 1rem; }
+h2 { font-size: 1.1rem; margin: 0 0 0.4rem; font-weight: 600; }
+.body { display: flex; gap: 1.5rem; align-items: flex-start; }
+main { flex: 1; min-width: 0; }
+
+.sidebar { width: 270px; flex-shrink: 0; background: #f6f6f6; border-radius: 6px; padding: 0.8rem 1rem; }
+.sidebar .ctl { display: block; font-weight: 600; margin: 0.9rem 0 0.3rem; font-size: 0.9rem; }
+.sidebar .ctl:first-child { margin-top: 0; }
+.sidebar input[type="radio"] { margin-right: 0.4rem; }
+.play { margin-top: 0.4rem; padding: 0.25rem 0.8rem; border: 1px solid #999; border-radius: 4px;
+        background: white; cursor: pointer; }
+.note { font-size: 0.85rem; color: #555; }
+
+.legend { font-size: 0.85rem; display: flex; flex-wrap: wrap; gap: 0.3rem 0.9rem; margin-bottom: 0.4rem;
+          align-items: center; }
+.legend i { display: inline-block; width: 2.2em; height: 0.9em; border: 1px solid #999;
+            vertical-align: middle; margin-right: 0.3em; }
+
+.map-box { position: relative; }
+.map { height: 72vh; min-height: 420px; border-radius: 6px; }
+.info { position: absolute; top: 10px; right: 10px; z-index: 1000; background: rgba(255, 255, 255, 0.92);
+        padding: 0.5rem 0.7rem; border-radius: 5px; box-shadow: 0 0 6px rgba(0, 0, 0, 0.25);
+        font-size: 0.85rem; line-height: 1.4; min-width: 12rem; pointer-events: none; }
+.info .hint { color: #666; }

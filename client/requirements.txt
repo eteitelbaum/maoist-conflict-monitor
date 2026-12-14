@@ -1,0 +1,7 @@
+# Dash client: no PyTorch, no keys (fits Render's free tier)
+dash>=4.5,<5
+dash-leaflet==1.1.3   # app.py works around a viewport-tracking bug in this version
+flask-compress        # Dash(compress=True): the district shapes go out gzipped
+pandas
+numpy
+gunicorn              # on a host: gunicorn --chdir client app:server
