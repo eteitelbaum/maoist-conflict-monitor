@@ -200,7 +200,7 @@ llms = pd.read_csv(R / "death-counts-llms" / "model_comparison.csv")
 rare = pd.read_csv(R / "rare-bins" / "llms" / "llm_rare_bin_results.csv")
 l4 = rare[rare.Strategy.str.startswith("L4")].iloc[0]
 NAMES = {"nt5-small": "NT5-small", "indicbart": "IndicBART", "conflibert-poisson": "ConfliBERT (Poisson)",
-         "mt5-base": "mT5-base", "flan-t5-base": "Flan-T5-base", "flan-t5-large": "Flan-T5-large",
+         "mt5-base": "mT5-base", "flan-t5-base": "Flan-T5-Base", "flan-t5-large": "Flan-T5-Large",
          "flan-t5-xl-lora": "Flan-T5-XL-QLoRA", "llama3_8b": "Llama-3.1-8B", "mistral_7b": "Mistral-7B",
          "mixtral_8x7b": "Mixtral-8×7B", "gpt4o_mini": "GPT-4o-mini"}
 PAPER_LLMS = ["llama3_8b", "mistral_7b", "mixtral_8x7b", "gpt4o_mini"]  # the paper's LLM table

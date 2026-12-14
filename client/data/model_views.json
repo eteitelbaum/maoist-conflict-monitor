@@ -1647,14 +1647,14 @@
     "exact_6plus": 0.6053
    },
    {
-    "model": "Flan-T5-base",
+    "model": "Flan-T5-Base",
     "kind": "fine-tuned",
     "mae": 0.2724,
     "exact": 0.9453,
     "exact_6plus": 0.7368
    },
    {
-    "model": "Flan-T5-large",
+    "model": "Flan-T5-Large",
     "kind": "fine-tuned",
     "mae": 0.156,
     "exact": 0.9499,
