@@ -21,7 +21,7 @@ OTHER = "#9a9a9a"          # the papers' other models
 SECOND = "#f47230"         # a second series (palette slot 2)
 BLUES = ["#f4f9ff", "#cce3fd", "#9dc8f7", "#6aabf1", "#338ced", "#2370cd", "#0f4a96"]  # sequential
 
-TASKS = {"perpetrator": "Who acted", "action_type": "What they did", "target_type": "Whom it targeted",
+TASKS = {"perpetrator": "Actor", "action_type": "Action", "target_type": "Target",
          "deaths": "Deaths"}
 F1_NAMES = {"micro_f1": "micro F1", "macro_f1": "macro F1", "weighted_f1": "weighted F1"}
 DEATH_SCORES = {"mae": "Mean absolute error", "exact": "Exact match", "exact_6plus": "Exact match at 6+ deaths"}
