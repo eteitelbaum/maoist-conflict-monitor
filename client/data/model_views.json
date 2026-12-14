@@ -93,12 +93,7 @@
      "ELECTRA",
      "RoBERTa",
      "XLNet",
-     "GPT-5.2 few-shot",
-     "GPT-5.2 zero-shot",
-     "GPT-4.1-mini few-shot",
-     "GPT-4.1-mini zero-shot",
-     "GPT-4o-mini few-shot",
-     "GPT-4o-mini zero-shot"
+     "GPT-4.1 mini few-shot"
     ],
     "f1": [
      [
@@ -132,34 +127,9 @@
       0.8046
      ],
      [
-      0.8904,
-      0.9109,
-      0.4762
-     ],
-     [
-      0.8986,
-      0.922,
-      0.3243
-     ],
-     [
       0.9095,
       0.936,
       0.5042
-     ],
-     [
-      0.9012,
-      0.9058,
-      0.2286
-     ],
-     [
-      0.8199,
-      0.8964,
-      0.3231
-     ],
-     [
-      0.8078,
-      0.8732,
-      0.1351
      ]
     ]
    },
@@ -456,46 +426,11 @@
    ],
    "paper_llms": [
     {
-     "model": "GPT-4o-mini",
-     "mode": "zeroshot",
-     "micro_f1": 0.8185,
-     "macro_f1": 0.6054,
-     "weighted_f1": 0.8108
-    },
-    {
-     "model": "GPT-4o-mini",
-     "mode": "fewshot",
-     "micro_f1": 0.8286,
-     "macro_f1": 0.6798,
-     "weighted_f1": 0.8369
-    },
-    {
-     "model": "GPT-4.1-mini",
-     "mode": "zeroshot",
-     "micro_f1": 0.88,
-     "macro_f1": 0.6785,
-     "weighted_f1": 0.8724
-    },
-    {
      "model": "GPT-4.1-mini",
      "mode": "fewshot",
      "micro_f1": 0.8992,
      "macro_f1": 0.7832,
      "weighted_f1": 0.9046
-    },
-    {
-     "model": "GPT-5.2",
-     "mode": "zeroshot",
-     "micro_f1": 0.8891,
-     "macro_f1": 0.715,
-     "weighted_f1": 0.8842
-    },
-    {
-     "model": "GPT-5.2",
-     "mode": "fewshot",
-     "micro_f1": 0.8831,
-     "macro_f1": 0.7592,
-     "weighted_f1": 0.8819
     }
    ]
   },
@@ -635,12 +570,7 @@
      "ELECTRA",
      "RoBERTa",
      "XLNet",
-     "GPT-5.2 few-shot",
-     "GPT-5.2 zero-shot",
-     "GPT-4.1-mini few-shot",
-     "GPT-4.1-mini zero-shot",
-     "GPT-4o-mini few-shot",
-     "GPT-4o-mini zero-shot"
+     "GPT-4.1 mini few-shot"
     ],
     "f1": [
      [
@@ -698,24 +628,6 @@
       0.8421
      ],
      [
-      0.9564,
-      0.9935,
-      0.8319,
-      0.8,
-      0.9806,
-      0.8277,
-      0.8302
-     ],
-     [
-      0.93,
-      0.987,
-      0.8188,
-      0.7954,
-      0.9744,
-      0.8156,
-      0.7719
-     ],
-     [
       0.9235,
       0.9886,
       0.8402,
@@ -723,33 +635,6 @@
       0.9747,
       0.8009,
       0.8261
-     ],
-     [
-      0.905,
-      0.9775,
-      0.8889,
-      0.8065,
-      0.9747,
-      0.7991,
-      0.8235
-     ],
-     [
-      0.9249,
-      0.9885,
-      0.844,
-      0.7876,
-      0.9809,
-      0.7901,
-      0.8155
-     ],
-     [
-      0.9043,
-      0.9806,
-      0.7986,
-      0.6599,
-      0.9506,
-      0.7926,
-      0.6875
      ]
     ]
    },
@@ -1046,46 +931,11 @@
    ],
    "paper_llms": [
     {
-     "model": "GPT-4o-mini",
-     "mode": "zeroshot",
-     "micro_f1": 0.8567,
-     "macro_f1": 0.8249,
-     "weighted_f1": 0.8666
-    },
-    {
-     "model": "GPT-4o-mini",
-     "mode": "fewshot",
-     "micro_f1": 0.8922,
-     "macro_f1": 0.8759,
-     "weighted_f1": 0.8966
-    },
-    {
-     "model": "GPT-4.1-mini",
-     "mode": "zeroshot",
-     "micro_f1": 0.8934,
-     "macro_f1": 0.8822,
-     "weighted_f1": 0.8955
-    },
-    {
      "model": "GPT-4.1-mini",
      "mode": "fewshot",
      "micro_f1": 0.8956,
      "macro_f1": 0.8785,
      "weighted_f1": 0.8985
-    },
-    {
-     "model": "GPT-5.2",
-     "mode": "zeroshot",
-     "micro_f1": 0.8931,
-     "macro_f1": 0.8704,
-     "weighted_f1": 0.8984
-    },
-    {
-     "model": "GPT-5.2",
-     "mode": "fewshot",
-     "micro_f1": 0.9101,
-     "macro_f1": 0.8886,
-     "weighted_f1": 0.9141
     }
    ]
   },
@@ -1247,12 +1097,7 @@
      "ELECTRA",
      "RoBERTa",
      "XLNet",
-     "GPT-5.2 few-shot",
-     "GPT-5.2 zero-shot",
-     "GPT-4.1-mini few-shot",
-     "GPT-4.1-mini zero-shot",
-     "GPT-4o-mini few-shot",
-     "GPT-4o-mini zero-shot"
+     "GPT-4.1 mini few-shot"
     ],
     "f1": [
      [
@@ -1322,28 +1167,6 @@
       0.902
      ],
      [
-      0.7901,
-      0.6703,
-      0.6891,
-      0.5625,
-      0.6667,
-      0.4615,
-      0.6927,
-      0.026,
-      0.4852
-     ],
-     [
-      0.7342,
-      0.8009,
-      0.6462,
-      0.321,
-      0.6742,
-      0.4,
-      0.7111,
-      0.0,
-      0.6753
-     ],
-     [
       0.7189,
       0.4757,
       0.6081,
@@ -1353,39 +1176,6 @@
       0.6554,
       0.2069,
       0.4055
-     ],
-     [
-      0.7853,
-      0.8029,
-      0.6525,
-      0.4008,
-      0.6243,
-      0.4444,
-      0.7039,
-      0.3871,
-      0.386
-     ],
-     [
-      0.7633,
-      0.4924,
-      0.5432,
-      0.4563,
-      0.6968,
-      0.4762,
-      0.6467,
-      0.1266,
-      0.3729
-     ],
-     [
-      0.7215,
-      0.6147,
-      0.4481,
-      0.2789,
-      0.6552,
-      0.5714,
-      0.6592,
-      0.1778,
-      0.5764
      ]
     ]
    },
@@ -1682,46 +1472,11 @@
    ],
    "paper_llms": [
     {
-     "model": "GPT-4o-mini",
-     "mode": "zeroshot",
-     "micro_f1": 0.5411,
-     "macro_f1": 0.5226,
-     "weighted_f1": 0.5889
-    },
-    {
-     "model": "GPT-4o-mini",
-     "mode": "fewshot",
-     "micro_f1": 0.5148,
-     "macro_f1": 0.5083,
-     "weighted_f1": 0.541
-    },
-    {
-     "model": "GPT-4.1-mini",
-     "mode": "zeroshot",
-     "micro_f1": 0.6555,
-     "macro_f1": 0.5764,
-     "weighted_f1": 0.6782
-    },
-    {
      "model": "GPT-4.1-mini",
      "mode": "fewshot",
      "micro_f1": 0.5227,
      "macro_f1": 0.521,
      "weighted_f1": 0.5345
-    },
-    {
-     "model": "GPT-5.2",
-     "mode": "zeroshot",
-     "micro_f1": 0.6276,
-     "macro_f1": 0.5514,
-     "weighted_f1": 0.6987
-    },
-    {
-     "model": "GPT-5.2",
-     "mode": "fewshot",
-     "micro_f1": 0.6268,
-     "macro_f1": 0.5604,
-     "weighted_f1": 0.6526
     }
    ]
   }

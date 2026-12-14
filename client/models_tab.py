@@ -90,16 +90,15 @@ def compare_panel(task, score):
     t = CLS[task]
     rows = [(r["model"], r[score], "fine-tuned") for r in t["paper"]
             if r["fraction"] == 1 and r["model"] != "ConfliBERT"]
-    rows += [(f"{r['model']}, {'few-shot' if r['mode'] == 'fewshot' else 'zero-shot'}", r[score],
-              "prompted") for r in t["paper_llms"]]
+    rows += [("GPT-4.1 mini, few-shot", r[score], "prompted") for r in t["paper_llms"]]
     rows.append(("ConfliBERT", t["served"]["metrics"][score], "fine-tuned, the model this app runs"))
     rows.sort(key=lambda r: -r[1])
     names = [r[0] for r in rows]
     fig, kw = hbars(names, [r[1] for r in rows], [SERVED if "this app" in r[2] else OTHER for r in rows],
                     lambda v: f"{v:.3f}", [f"{r[0]}<br>{r[2]}<br>{F1_NAMES[score]} {r[1]:.3f}" for r in rows],
                     x_range=[0, 1.08])
-    return panel("Compared with other models", f"{cap(F1_NAMES[score])} on the test set. Comparison of fine-tuned ConfliBERT with other fine-tuned encoders and prompted "
-                 "GPT models.",
+    return panel("Compared with other models", f"{cap(F1_NAMES[score])} on the test set. Comparison of fine-tuned ConfliBERT with other fine-tuned encoders and "
+                 "a prompted GPT-4.1 mini (few-shot).",
                  styled(fig, 40 + 24 * len(rows), **kw))
 
 
@@ -115,6 +114,10 @@ def curve_panel(task, score):
             line=dict(color=SERVED if main else NOT_PICKED, width=2.5 if main else 1.5),
             marker=dict(size=8 if main else 6, color=SERVED if main else NOT_PICKED, line=dict(color="white", width=2)),
             hovertemplate=f"{m}<br>%{{x:,}} training reports<br>{F1_NAMES[score]} %{{y:.3f}}<extra></extra>"))
+    gpt = t["paper_llms"][0][score]
+    fig.add_hline(y=gpt, line=dict(color=INK_2, width=1.5, dash="dash"),
+                  annotation=dict(text="GPT-4.1 mini few-shot", font=dict(color=INK_2, size=11)),
+                  annotation_position="bottom right")
     sizes = sorted({(r["train_n"], r["fraction"]) for r in t["paper"]})
     fig.update_xaxes(tickvals=[n for n, _ in sizes], ticktext=[f"{f:.0%}" for n, f in sizes])
     last = sizes[-1][0]
@@ -122,7 +125,8 @@ def curve_panel(task, score):
     fig.add_annotation(x=np.log10(last), y=end[score], text="ConfliBERT", showarrow=False, xanchor="left",
                        xshift=8, font=dict(color=INK, size=11))
     return panel("With less training data", f"{cap(F1_NAMES[score])} for five encoders compared with "
-                 "ConfliBERT at 3% to 100% of the training data.",
+                 "ConfliBERT at 3% to 100% of the training data. The dashed line "
+                 "is GPT-4.1 mini few-shot, which needs no training data.",
                  styled(fig, 300, showlegend=False,
                         xaxis=dict(type="log", title=dict(text="Share of all training data", font=dict(size=11, color=INK_2))),
                         yaxis=dict(range=[0, 1.02])))
@@ -136,17 +140,17 @@ def label_panel(task):
     z = np.array(t["f1_by_model"]["f1"]).T  # rows: labels, columns: models
     names = [f"{pretty(lab)} ({support[lab]})" for lab in labels]
     fig = go.Figure(go.Heatmap(
-        z=z, x=[m.replace(" ", "<br>", 1) if m.startswith("GPT") else m for m in models], y=names, zmin=0.4, zmax=1, showscale=False, xgap=2, ygap=2,
+        z=z, x=models, y=names, zmin=0.4, zmax=1, showscale=False, xgap=2, ygap=2,
         colorscale=[[i / 6, c] for i, c in enumerate(BLUES)],
         text=[[f"{v:.2f}" for v in row] for row in z], texttemplate="%{text}", textfont=dict(size=11),
         hovertemplate="%{y}<br>%{x}<br>F1 %{z:.2f}<extra></extra>"))
     fig.add_shape(type="rect", x0=-0.5, x1=0.5, y0=-0.5, y1=len(labels) - 0.5,
                   line=dict(color=INK, width=2))
-    return panel("F1 score by label", "Each model's F1 for each label, with the number of test reports "
-                 "with that label in brackets. ConfliBERT is outlined.",
-                 styled(fig, 90 + 34 * len(labels), xaxis=dict(side="top", tickangle=0, showgrid=False),
+    return panel("F1 score by label", "Each model's F1 for each label. Test reports with the label in "
+                 "brackets. ConfliBERT is outlined.",
+                 styled(fig, 90 + 34 * len(labels), xaxis=dict(side="top", tickangle=-40, showgrid=False),
                         yaxis=dict(autorange="reversed", showgrid=False, ticksuffix="  "),
-                        margin=dict(l=0, r=10, t=10, b=10)), wide=True)
+                        margin=dict(l=0, r=10, t=10, b=10)))
 
 
 def error_panel(task):
@@ -164,9 +168,8 @@ def error_panel(task):
                                             side="top", showgrid=False),
                        yaxis=dict(title=dict(text="Human labels", font=dict(size=11, color=INK_2)),
                                   autorange="reversed", showgrid=False))
-        graph.style = {"maxWidth": "560px"}
         return panel("Confusion matrix", "Test reports by human label and model prediction. The diagonal represents "
-                     "the share predicted correctly.", graph, wide=True)
+                     "the share predicted correctly.", graph)
     rows = sorted(s["per_label"], key=lambda r: min(r["precision"], r["recall"]))[::-1]
     names = [pretty(r["label"]) for r in rows]
     fig = go.Figure()
@@ -189,7 +192,7 @@ def error_panel(task):
                    legend=dict(orientation="h", y=-0.15, x=0, font=dict(size=11)),
                    margin=dict(l=0, r=10, t=10, b=60))
     return panel("Precision and recall by label", f"Shares of each label, so rare and common labels "
-                 f"compare fairly. Labels are assigned at the {s['threshold']:.2f} threshold.", graph, wide=True)
+                 f"compare fairly. Labels are assigned at the {s['threshold']:.2f} threshold.", graph)
 
 
 # --- Death panels ------------------------------------------------------------------------

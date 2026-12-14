@@ -156,19 +156,20 @@ for task, f in paper_files.items():
     for m in ["BERT", "DistilBERT", "ELECTRA", "RoBERTa", "XLNet"]:
         by_model.append((m, [r4(top.loc[m, cols[lab]]) for lab in labels]))
     prefix = {"perpetrator": "perpetrator", "action_type": "actiontype", "target_type": "targettype"}[task]
-    for name, key in [("GPT-5.2", "gpt52"), ("GPT-4.1-mini", "gpt41mini"), ("GPT-4o-mini", "gpt4omini")]:
-        for mode, short in [("fewshot", "few-shot"), ("zeroshot", "zero-shot")]:
+    # the paper's figures use one prompted baseline, GPT-4.1 mini few-shot (the rest are in an appendix)
+    for name, key in [("GPT-4.1-mini", "gpt41mini")]:
+        for mode, short in [("fewshot", "few-shot")]:
             m = json.loads((PAPER / "classification" / "results" / f"{prefix}_{key}_{mode}_metrics.json").read_text())
             row = g[(g.model == name) & (g["mode"] == mode)].iloc[0]
             check(f"{task} {name} {mode} file matches the paper's table", m["macro_f1"], row.macro_f1, tol=1e-9)
-            by_model.append((f"{name} {short}", [r4(m["per_label"][lab]["f1-score"]) for lab in labels]))
+            by_model.append((f"GPT-4.1 mini {short}", [r4(m["per_label"][lab]["f1-score"]) for lab in labels]))
     views["classification"][task]["f1_by_model"] = {"models": [m for m, _ in by_model],
                                                     "f1": [v for _, v in by_model]}
     views["classification"][task].update({
         "headline": headline,
         "paper": rows,
         "paper_llms": [{"model": r.model, "mode": r.mode, **{k: r4(getattr(r, k))
-                        for k in ["micro_f1", "macro_f1", "weighted_f1"]}} for r in g.itertuples()],
+                        for k in ["micro_f1", "macro_f1", "weighted_f1"]}} for r in g[(g.model == "GPT-4.1-mini") & (g["mode"] == "fewshot")].itertuples()],
     })
 
 # ---- Deaths: the served pipeline (Flan-T5-Large, Llama-3.3-70B recounting at 3+) ---------------
