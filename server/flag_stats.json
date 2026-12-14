@@ -1,0 +1,26 @@
+{
+  "perpetrator": {
+    "test_incidents": 992,
+    "share_flagged": 0.0433,
+    "share_of_misses_flagged": 0.4706,
+    "right_when_flagged": 0.4419,
+    "right_when_not_flagged": 0.9715,
+    "note": "right = every label correct; cutoffs chosen on this test set"
+  },
+  "action_type": {
+    "test_incidents": 986,
+    "share_flagged": 0.0822,
+    "share_of_misses_flagged": 0.3717,
+    "right_when_flagged": 0.4815,
+    "right_when_not_flagged": 0.9215,
+    "note": "right = every label correct; cutoffs chosen on this test set"
+  },
+  "target_type": {
+    "test_incidents": 982,
+    "share_flagged": 0.1945,
+    "share_of_misses_flagged": 0.5728,
+    "right_when_flagged": 0.3822,
+    "right_when_not_flagged": 0.8887,
+    "note": "right = every label correct; cutoffs chosen on this test set"
+  }
+}
