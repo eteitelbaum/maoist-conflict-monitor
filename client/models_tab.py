@@ -36,7 +36,7 @@ def score_options(task):
         return [{"label": v, "value": k} for k, v in DEATH_SCORES.items()], "mae"
     head = CLS[task]["headline"]
     other = "macro_f1"
-    return [{"label": f"{cap(F1_NAMES[head])} (the paper's score)", "value": head},
+    return [{"label": cap(F1_NAMES[head]), "value": head},
             {"label": "Macro F1 (each label counts equally)", "value": other}], head
 
 
@@ -54,9 +54,8 @@ def layout():
                 "reports from 2005–2016 for the classifiers, and 859 armed assaults and bombings "
                 "for deaths."]),
             html.P(className="note", children=[
-                html.B("This app's models. "),
-                "The classifiers are ConfliBERT, retrained with the classification paper's settings "
-                "(within 0.007 of the paper's scores). Deaths: the death-count paper's Flan-T5-Large, "
+                html.B("Models. "),
+                "The classifiers are fine-tuned ConfliBERT. Deaths: fine-tuned Flan-T5-Large, "
                 "with Llama-3.3-70B counting again when Flan-T5 finds 3 or more."]),
         ]),
         html.Main(id="mv-panels", className="mv-grid"),
@@ -93,17 +92,19 @@ def hbars(names, values, colors, fmt, hover, x_range=None):
 # --- Classifier panels -------------------------------------------------------------------
 def compare_panel(task, score):
     t = CLS[task]
-    rows = [(f"{r['model']}", r[score], "fine-tuned in the paper") for r in t["paper"] if r["fraction"] == 1]
+    rows = [(r["model"], r[score], "fine-tuned") for r in t["paper"]
+            if r["fraction"] == 1 and r["model"] != "ConfliBERT"]
     rows += [(f"{r['model']}, {'few-shot' if r['mode'] == 'fewshot' else 'zero-shot'}", r[score],
-              "prompted in the paper") for r in t["paper_llms"]]
-    rows.append(("ConfliBERT, retrained (this app)", t["served"]["metrics"][score], "the model this app runs"))
+              "prompted") for r in t["paper_llms"]]
+    rows.append(("ConfliBERT", t["served"]["metrics"][score], "fine-tuned; the model this app runs"))
     rows.sort(key=lambda r: -r[1])
-    names = [("● " if "this app" in r[0] else "") + r[0] for r in rows]
-    fig, kw = hbars(names, [r[1] for r in rows], [SERVED if "this app" in r[0] else OTHER for r in rows],
+    names = [r[0] for r in rows]
+    fig, kw = hbars(names, [r[1] for r in rows], [SERVED if "this app" in r[2] else OTHER for r in rows],
                     lambda v: f"{v:.3f}", [f"{r[0]}<br>{r[2]}<br>{F1_NAMES[score]} {r[1]:.3f}" for r in rows],
                     x_range=[0, 1.08])
-    return panel("Compared with other models", f"{cap(F1_NAMES[score])} on the test set. Gray: the "
-                 "classification paper's fine-tuned encoders (all training data) and prompted GPT models.",
+    return panel("Compared with other models", f"{cap(F1_NAMES[score])} on the test set ({t['served']['n']} "
+                 "reports). Comparison of fine-tuned ConfliBERT with other fine-tuned encoders and prompted "
+                 "GPT models.",
                  styled(fig, 40 + 24 * len(rows), **kw))
 
 
@@ -125,9 +126,8 @@ def curve_panel(task, score):
     end = [r for r in t["paper"] if r["model"] == "ConfliBERT" and r["train_n"] == last][0]
     fig.add_annotation(x=np.log10(last), y=end[score], text="ConfliBERT", showarrow=False, xanchor="left",
                        xshift=8, font=dict(color=INK, size=11))
-    return panel("With less training data", f"{cap(F1_NAMES[score])} when each encoder in the paper "
-                 "is trained on 3% to 100% of the training reports. Blue: ConfliBERT, the model this app "
-                 "retrained. Gray: BERT, DistilBERT, ELECTRA, RoBERTa and XLNet (hover for names).",
+    return panel("With less training data", f"{cap(F1_NAMES[score])} when each encoder "
+                 "is trained on 3% to 100% of the training reports. Blue: ConfliBERT. Gray: BERT, DistilBERT, ELECTRA, RoBERTa and XLNet (hover for names).",
                  styled(fig, 300, showlegend=False,
                         xaxis=dict(type="log", title=dict(text="training reports (share of all)", font=dict(size=11, color=INK_2))),
                         yaxis=dict(range=[0, 1.02])))
@@ -205,17 +205,19 @@ def death_compare_panel(score):
     rows = [(r["model"], r[score], r["kind"]) for r in DEATHS["paper"] if r[score] is not None]
     served = s["pipeline"]["mae"] if score == "mae" else (
         s["pipeline"]["exact"] if score == "exact" else s["pipeline"]["bins"][-1]["exact"])
-    rows.append(("Flan-T5-large + Llama-3.3-70B at 3+ (this app)", served, "the pipeline this app runs"))
+    rows.append(("Flan-T5-Large + Llama-3.3-70B at 3+", served, "the models this app runs"))
     lower = score == "mae"
     rows.sort(key=lambda r: r[1] if lower else -r[1])
     fmt = (lambda v: f"{v:.3f}") if lower else (lambda v: f"{v:.1%}")
-    fig, kw = hbars([("● " if "this app" in r[0] else "") + r[0] for r in rows], [r[1] for r in rows],
-                    [SERVED if "this app" in r[0] else OTHER for r in rows], fmt,
+    fig, kw = hbars([r[0] for r in rows], [r[1] for r in rows],
+                    [SERVED if "this app" in r[2] else OTHER for r in rows], fmt,
                     [f"{r[0]}<br>{r[2]}<br>{DEATH_SCORES[score]}: {fmt(r[1])}" for r in rows],
                     x_range=[0, max(r[1] for r in rows) * 1.18] if lower else [0, 1.12])
-    note = ("Mean absolute error in deaths per report (lower is better). " if lower else
-            f"{DEATH_SCORES[score]} (higher is better). ") + \
-        "Gray: the death-count paper's fine-tuned and prompted models; some report only some scores."
+    n = DEATHS["served"]["n"]
+    note = (f"Mean absolute error in deaths per report on the test set ({n} reports; lower is better). "
+            if lower else f"{DEATH_SCORES[score]} on the test set ({n} reports). ") + \
+        "Comparison of fine-tuned Flan-T5-Large, with Llama-3.3-70B counting again at 3+, with other " \
+        "fine-tuned and prompted models."
     return panel("Compared with other models", note, styled(fig, 40 + 24 * len(rows), **kw))
 
 
@@ -275,7 +277,7 @@ def draw(task, score):
         if score not in DEATH_SCORES:
             score = "mae"
         p = DEATHS["served"]["pipeline"]
-        stats = [(f"{p['mae']:.3f}", f"mean absolute error ({DEATHS['served']['n']} test reports)"), (f"{p['exact']:.1%}", "exact match"),
+        stats = [(f"{p['mae']:.3f}", "mean absolute error"), (f"{p['exact']:.1%}", "exact match"),
                  (f"{p['bins'][-1]['exact']:.0%}", "exact at 6+ deaths")]
         head = html.Div(className="panel wide", children=[
             html.H3("Deaths"),
@@ -287,7 +289,7 @@ def draw(task, score):
         score = CLS[task]["headline"]
     s = CLS[task]["served"]["metrics"]
     head = CLS[task]["headline"]
-    stats = [(f"{s[head]:.3f}", f"{F1_NAMES[head]} ({CLS[task]['served']['n']} test reports)"), (f"{s['macro_f1']:.3f}", "macro F1")]
+    stats = [(f"{s[head]:.3f}", F1_NAMES[head]), (f"{s['macro_f1']:.3f}", "macro F1")]
     if "subset_accuracy" in s:
         stats.append((f"{s['subset_accuracy']:.0%}", "of reports with every label right"))
     tiles = html.Div(className="mv-tiles", children=[
