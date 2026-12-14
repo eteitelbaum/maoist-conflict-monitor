@@ -50,7 +50,7 @@ def layout():
             html.Label("Score", className="ctl"),
             dcc.RadioItems(id="mv-score"),
             html.P("All scores are based on held-out test sets.", className="note"),
-            html.P("The classifiers are fine-tuned ConfliBERT. Deaths: fine-tuned Flan-T5-Large, with "
+            html.P("The classifiers are fine-tuned ConfliBERT. Deaths come from fine-tuned Flan-T5-Large, with "
                    "Llama-3.3-70B counting again when Flan-T5 finds 3 or more. See the About tab for "
                    "more details.", className="note"),
         ]),
@@ -92,7 +92,7 @@ def compare_panel(task, score):
             if r["fraction"] == 1 and r["model"] != "ConfliBERT"]
     rows += [(f"{r['model']}, {'few-shot' if r['mode'] == 'fewshot' else 'zero-shot'}", r[score],
               "prompted") for r in t["paper_llms"]]
-    rows.append(("ConfliBERT", t["served"]["metrics"][score], "fine-tuned; the model this app runs"))
+    rows.append(("ConfliBERT", t["served"]["metrics"][score], "fine-tuned, the model this app runs"))
     rows.sort(key=lambda r: -r[1])
     names = [r[0] for r in rows]
     fig, kw = hbars(names, [r[1] for r in rows], [SERVED if "this app" in r[2] else OTHER for r in rows],
@@ -133,7 +133,7 @@ def label_panel(task):
     rows = sorted(s["per_label"], key=lambda r: -r["f1"])
     names = [f"{pretty(r['label'])} ({r['support']})" for r in rows]
     fig, kw = hbars(names, [r["f1"] for r in rows], [SERVED] * len(rows), lambda v: f"{v:.2f}",
-                    [f"{pretty(r['label'])}: F1 {r['f1']:.2f}<br>precision {r['precision']:.2f}, recall "
+                    [f"{pretty(r['label'])}<br>F1 {r['f1']:.2f}<br>precision {r['precision']:.2f}, recall "
                      f"{r['recall']:.2f}<br>{r['support']} test reports have it" for r in rows], x_range=[0, 1.1])
     return panel("F1 score by label", "Number of test reports with each label in brackets.", styled(fig, 40 + 26 * len(rows), **kw))
 
@@ -154,7 +154,7 @@ def error_panel(task):
                        yaxis=dict(title=dict(text="Human labels", font=dict(size=11, color=INK_2)),
                                   autorange="reversed", showgrid=False))
         return panel("Confusion matrix", "Test reports by human label and model prediction. Each row's "
-                     "percentages show how that label's reports were predicted; the diagonal is the share "
+                     "percentages show how that label's reports were predicted, and the diagonal is the share "
                      "predicted correctly.", graph)
     rows = sorted(s["per_label"], key=lambda r: -(r["fn"] + r["fp"]))
     names = [pretty(r["label"]) for r in rows][::-1]
@@ -164,7 +164,7 @@ def error_panel(task):
         fig.add_trace(go.Bar(y=names, x=[r[key] for r in rows][::-1], orientation="h", name=name,
                              marker=dict(color=color, cornerradius=4), text=[r[key] for r in rows][::-1],
                              textposition="outside", cliponaxis=False, textfont=dict(size=11, color=INK),
-                             hovertemplate="%{y}: %{x} " + name.split(" (")[0] + "<extra></extra>"))
+                             hovertemplate="%{y}, %{x} " + name.split(" (")[0] + "<extra></extra>"))
     graph = styled(fig, 80 + 34 * len(rows), barmode="group", bargap=0.3, bargroupgap=0.1,
                    legend=dict(orientation="h", y=-0.12, x=0, font=dict(size=11)),
                    margin=dict(l=0, r=40, t=10, b=60), yaxis=dict(ticksuffix="  "))
@@ -184,7 +184,7 @@ def death_compare_panel(score):
     fmt = (lambda v: f"{v:.3f}") if lower else (lambda v: f"{v:.1%}")
     fig, kw = hbars([r[0] for r in rows], [r[1] for r in rows],
                     [SERVED if "this app" in r[2] else OTHER for r in rows], fmt,
-                    [f"{r[0]}<br>{r[2]}<br>{DEATH_SCORES[score]}: {fmt(r[1])}" for r in rows],
+                    [f"{r[0]}<br>{r[2]}<br>{DEATH_SCORES[score]} {fmt(r[1])}" for r in rows],
                     x_range=[0, max(r[1] for r in rows) * 1.18] if lower else [0, 1.12])
     note = ("Mean absolute error in deaths per report on the test set (lower is better). "
             if lower else f"{DEATH_SCORES[score]} on the test set. ") + \
@@ -203,15 +203,15 @@ def death_bins_panel():
                              marker=dict(color=color, cornerradius=4), text=[f"{x['exact']:.0%}" for x in b],
                              textposition="outside", cliponaxis=False, textfont=dict(size=11, color=INK),
                              customdata=[x["n"] for x in b],
-                             hovertemplate=f"{name}<br>%{{x}} deaths: %{{y:.1%}} exact (n = %{{customdata}})<extra></extra>"))
+                             hovertemplate=f"{name}<br>%{{x}} deaths, %{{y:.1%}} exact (n = %{{customdata}})<extra></extra>"))
     n = {x["bin"]: x["n"] for x in s["pipeline"]["bins"]}
     fig.update_xaxes(ticktext=[f"{k}<br>n = {v}" for k, v in n.items()], tickvals=list(n))
     d = s["disagree"]
     return panel("By number of deaths", [
         "Exact match by the human-coded death count. Flan-T5 is least accurate for large counts, so when it "
         f"counts 3 or more ({s['share_recounted']:.0%} of test reports) Llama counts again and its count is used. ",
-        html.B(f"They disagreed on {d['n']} test reports: Llama was right on {d['llama_right']}, "
-               f"Flan-T5 on {d['t5_right']}.")],
+        html.B(f"They disagreed on {d['n']} test reports. Llama was right on {d['llama_right']} "
+               f"and Flan-T5 on {d['t5_right']}.")],
         styled(fig, 300, barmode="group", bargap=0.3, yaxis=dict(range=[0, 1.15], tickformat=".0%"),
                xaxis=dict(showgrid=False, title=dict(text="Human-coded deaths", font=dict(size=11, color=INK_2))),
                legend=dict(orientation="h", y=-0.3, x=0, font=dict(size=11)), margin=dict(l=0, r=10, t=10, b=80)),
@@ -229,9 +229,9 @@ def death_grid_panel():
         z=np.where(z > 0, np.log10(np.maximum(z, 1)) + 0.3, np.nan), x=ticks, y=ticks,
         colorscale=[[i / 6, c] for i, c in enumerate(BLUES[1:] + ["#0e3d7e"])], showscale=False, xgap=1, ygap=1,
         text=np.where(z > 0, z.astype(str), ""), texttemplate="%{text}", textfont=dict(size=10),
-        customdata=z, hovertemplate="human label %{y}, model's prediction %{x}: %{customdata} reports<extra></extra>"))
+        customdata=z, hovertemplate="human label %{y}, model's prediction %{x}, %{customdata} reports<extra></extra>"))
     return panel("Confusion matrix", "Test reports by human-coded and predicted deaths. The diagonal is "
-                 "exact; darker cells hold more reports.",
+                 "exact, and darker cells hold more reports.",
                  styled(fig, 380, xaxis=dict(title=dict(text="Model's prediction", font=dict(size=11, color=INK_2)),
                                              showgrid=False, type="category"),
                         yaxis=dict(title=dict(text="Human labels", font=dict(size=11, color=INK_2)),
