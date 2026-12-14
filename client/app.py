@@ -15,7 +15,7 @@ from mapdata import (EMPTY, FIRST_YEAR, INDIA_BOUNDS, LAST_YEAR, PERPETRATORS, S
                      STATE_IDS, STATE_NAMES, district_colors, filter_incidents, legend_labels)
 
 COUNTS = {"Incidents": "incidents", "Deaths": "deaths"}
-SCALES = {"Total": False, "Per 100,000 people per year": True}
+SCALES = {"Total": False, "Rate per 100,000 people per year": True}
 PLAY_MS = 1200  # time on each year when playing
 
 app = Dash(__name__, title="Maoist Conflict Monitor", compress=True)
@@ -38,10 +38,10 @@ controls = html.Div(className="sidebar", children=[
     html.Label("Action taker", className="ctl"),
     dcc.RadioItems(id="perpetrator", options=list(PERPETRATORS), value="All"),
 
-    html.Label("Count", className="ctl"),
+    html.Label("Color districts by", className="ctl"),
     dcc.RadioItems(id="count", options=list(COUNTS), value="Incidents"),
 
-    html.Label("As", className="ctl"),
+    html.Label("Show as", className="ctl"),
     dcc.RadioItems(id="scale", options=list(SCALES), value="Total"),
 
     html.P(id="n-selected", className="note"),
