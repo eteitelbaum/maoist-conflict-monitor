@@ -1,0 +1,96 @@
+{
+ "source": "South Asia Terrorism Portal (SATP), https://www.satp.org, Maoist insurgency timelines; coded labels from the SATP coded data (Teitelbaum, Shaik and Sharma 2026). Every example is in a held-out test set (classification for all; deaths test set for the CISF camp attack and the Gumla arrests).",
+ "examples": [
+  {
+   "label": "Maoists kill a villager (Khunti, 2011)",
+   "text": "Maoists beheaded Sukharam Munda, a middle-aged man, in full public glare at Kamaria Village in Khunti District. Maoists claimed he was guilty of committing rape.",
+   "date": "2011-10-30",
+   "district": "Khunti",
+   "state": "Jharkhand",
+   "coded": {
+    "perpetrator": "Maoist",
+    "first_action": "Armed Assault",
+    "first_target": "Civilians",
+    "deaths": 1
+   }
+  },
+  {
+   "label": "Attack on a CISF camp, 6 killed (Bokaro, 2007)",
+   "text": "Six people, including two security force personnel, were killed when an armed group of approximately 300 CPI-Maoist cadres attacked the Central Industrial Security Force (CISF) camp and the adjoining Gandhinagar Police station building in the Bokaro thermal power city area of Bokaro District. Maoists exploded a series of bombs and also blew up the Pilpilo road bridge connecting the Central Coalfields Limited’s Khashmahal project with the main highway.",
+   "date": "2007-04-16",
+   "district": "Bokaro",
+   "state": "Jharkhand",
+   "coded": {
+    "perpetrator": "Maoist",
+    "first_action": "Armed Assault",
+    "first_target": "Security",
+    "deaths": 6
+   }
+  },
+  {
+   "label": "Police claim three Maoists killed (Gadchiroli, 2006)",
+   "text": "Gadchiroli Police claimed to have killed at least three CPI-Maoist cadres in an encounter at Madveli in the Gadchiroli District.",
+   "date": "2006-05-15",
+   "district": "Gadchiroli",
+   "state": "Maharashtra",
+   "coded": {
+    "perpetrator": "Unknown",
+    "first_action": "Armed Assault",
+    "first_target": "Unknown",
+    "deaths": 3
+   }
+  },
+  {
+   "label": "Encounter, then an arrest (Sukma, 2016)",
+   "text": "Kunjam Linga (22), a People's Militia 'commander' under Jagargunda 'area committee' of the CPI-Maoist and carrying a reward money of INR 100,000, was killed in an encounter with a joint team of SF personnel in the forests of Chintagufa Police Station area in Sukma District, Sukma ASP Santosh Singh said. An injured Maoist, identified as Sodhi Mang, was also arrested from the encounter spot.",
+   "date": "2016-02-04",
+   "district": "Sukma",
+   "state": "Chhattisgarh",
+   "coded": {
+    "perpetrator": "Security",
+    "first_action": "Armed Assault",
+    "first_target": "Maoist",
+    "deaths": 1
+   }
+  },
+  {
+   "label": "Telecom tower blown up (Gaya, 2009)",
+   "text": "More than 200 armed cadres of the CPI-Maoist stormed the control room of a BSNL communication tower and asked the employees to vacate it before detonating dynamites at Maigra village in the Gaya District.",
+   "date": "2009-01-27",
+   "district": "Gaya",
+   "state": "Bihar",
+   "coded": {
+    "perpetrator": "Maoist",
+    "first_action": "Bombing",
+    "first_target": "Government Infrastructure",
+    "deaths": 0
+   }
+  },
+  {
+   "label": "18 cadres surrender (Khammam, 2007)",
+   "text": "18 Maoists belonging to four different groups surrendered in the Khammam District. Those surrendered belonged to – CPI-Maoist (4), Janasakthi (2), Prathighatna (4) and Prajapratighatna group (8).",
+   "date": "2007-01-07",
+   "district": "Khammam",
+   "state": "Andhra Pradesh",
+   "coded": {
+    "perpetrator": "Maoist",
+    "first_action": "Surrender",
+    "first_target": "No Target",
+    "deaths": 0
+   }
+  },
+  {
+   "label": "Hard case: arrests for an earlier massacre (Gumla, 2011)",
+   "text": "Six suspected CPI-Maoist cadres were arrested in Gumla District. The arrestees were involved in the killing of nine persons, including four women and three children, in Taisera and Mahua Brindatoli villages of the District on January 6, Police said. The killings, according to Police sources, were the direct outcome of the murder of Bhushan Lakra's brother-in-law in 2010.",
+   "date": "2011-01-12",
+   "district": "Gumla",
+   "state": "Jharkhand",
+   "coded": {
+    "perpetrator": "Maoist",
+    "first_action": "Armed Assault",
+    "first_target": "Civilians",
+    "deaths": 9
+   }
+  }
+ ]
+}

@@ -29,3 +29,37 @@ main { flex: 1; min-width: 0; }
 .info table.nums th, .info table.nums td { padding: 0 0.5rem 0 0; text-align: right; font-weight: normal; }
 .info table.nums th { color: #666; font-size: 0.8rem; }
 .info table.nums td:first-child { text-align: left; }
+
+/* Tabs */
+.tabs { margin-bottom: 1rem; }
+
+/* "Code a report" tab */
+.coder { display: flex; gap: 1.5rem; align-items: flex-start; }
+.coder-input { width: 360px; flex-shrink: 0; background: #f6f6f6; border-radius: 6px; padding: 0.8rem 1rem; }
+.coder-input .ctl { display: block; font-weight: 600; margin: 0.9rem 0 0.3rem; font-size: 0.9rem; }
+.coder-input .ctl:first-child { margin-top: 0; }
+.report { width: 100%; height: 300px; box-sizing: border-box; font: inherit; font-size: 0.9rem;
+          line-height: 1.4; padding: 0.5rem; border: 1px solid #ccc; border-radius: 4px; }
+.code-it { margin-top: 0.5rem; padding: 0.4rem 1.2rem; border: none; border-radius: 4px;
+           background: #257de0; color: white; font-weight: 600; cursor: pointer; }
+.coding-wrap { flex: 1; min-width: 0; }
+.charts .panel { max-width: 640px; }
+.answer { display: flex; gap: 1.2rem; align-items: flex-start; margin-top: 0.8rem; }
+.charts { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.8rem; }
+.side { width: 300px; flex-shrink: 0; display: flex; flex-direction: column; gap: 0.8rem; }
+.panel { border: 1px solid #e7e7e7; border-radius: 6px; padding: 0.6rem 0.8rem; }
+.panel h3 { font-size: 0.95rem; margin: 0 0 0.3rem; }
+.tile .big { font-size: 2.6rem; font-weight: 600; line-height: 1.1; color: #191919; }
+
+/* Status badges: an icon and words, with the color as a stripe */
+.badge { display: inline-flex; gap: 0.4rem; align-items: baseline; font-size: 0.85rem; color: #191919;
+         border-left: 4px solid; padding: 0.15rem 0.5rem; background: #fafafa; border-radius: 2px; }
+.badge .icon { font-weight: 700; }
+.badge.good { border-color: #0aac23; } .badge.good .icon { color: #0aac23; }
+.badge.warning { border-color: #fbb315; } .badge.warning .icon { color: #b07a00; }
+.badge.critical { border-color: #dc3c3d; } .badge.critical .icon { color: #dc3c3d; }
+
+table.compare { border-collapse: collapse; font-size: 0.85rem; width: 100%; }
+table.compare th, table.compare td { text-align: left; padding: 0.2rem 0.4rem 0.2rem 0; vertical-align: top;
+                                     border-bottom: 1px solid #f0f0f0; }
+table.compare th { color: #666; font-weight: normal; }

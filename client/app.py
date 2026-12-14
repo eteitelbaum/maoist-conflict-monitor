@@ -3,14 +3,18 @@
 Run from the repository root:   python client/app.py     (http://127.0.0.1:8050)
 On a host:                      gunicorn --chdir client app:server
 
-For now one view: a district map of the hand-coded incidents, 2005-2016. Filter changes
-recolor the districts without resending their shapes: the shapes load once from assets/,
-and a JavaScript style function (assets/map.js) colors them from the layer's `hideout`.
+Two tabs:
+- Map: a district map of the hand-coded incidents, 2005-2016. Filter changes recolor the
+  districts without resending their shapes: the shapes load once from assets/, and a
+  JavaScript style function (assets/map.js) colors them from the layer's `hideout`.
+- Code a report: sends a report to the coding server (SERVER_URL) and shows its answer;
+  the code is in coder.py.
 """
 
 import dash_leaflet as dl
 from dash import Dash, Input, Output, State, callback, dcc, html, no_update
 
+import coder  # noqa: F401 -- registers the "Code a report" callbacks
 from mapdata import (EMPTY, FIRST_YEAR, INDIA_BOUNDS, LAST_YEAR, PERPETRATORS, STATE_BOUNDS,
                      STATE_IDS, STATE_NAMES, district_colors, filter_incidents, legend_labels)
 
@@ -70,16 +74,21 @@ the_map = html.Div(className="map-box", children=[
     html.Div(id="info", className="info"),  # hover panel, over the map's top-right corner
 ])
 
+map_tab = html.Div(className="body", children=[
+    controls,
+    html.Main(children=[
+        html.H2(id="map-title"),
+        html.Div(id="legend", className="legend"),
+        the_map,
+        html.P(id="caption", className="note"),
+    ]),
+])
+
 app.layout = html.Div(className="page", children=[
-    html.H1(f"Maoist Violence in India, {FIRST_YEAR}–{LAST_YEAR}"),
-    html.Div(className="body", children=[
-        controls,
-        html.Main(children=[
-            html.H2(id="map-title"),
-            html.Div(id="legend", className="legend"),
-            the_map,
-            html.P(id="caption", className="note"),
-        ]),
+    html.H1("Maoist Conflict Monitor"),
+    dcc.Tabs(className="tabs", children=[
+        dcc.Tab(label=f"Map of incidents, {FIRST_YEAR}–{LAST_YEAR}", children=map_tab),
+        dcc.Tab(label="Code a report", children=coder.layout()),
     ]),
     dcc.Store(id="values"),  # each district's counts and rates, for the hover panel
 ])
@@ -155,9 +164,11 @@ def hover_panel(feature, values, state):
     return [html.B(p["district_name"]), html.Br(),
             STATE_NAMES.get(p["pc11_state_id"], ""),
             html.Table(className="nums", children=[
-                html.Tr([html.Th(""), html.Th("Total"), html.Th("Per 100k/yr")]),
-                html.Tr([html.Td("Incidents"), html.Td(f"{v['incidents']:,}"), html.Td(rate(v["incidents_rate"]))]),
-                html.Tr([html.Td("Deaths"), html.Td(f"{v['deaths']:,}"), html.Td(rate(v["deaths_rate"]))]),
+                html.Thead(html.Tr([html.Th(""), html.Th("Total"), html.Th("Per 100k/yr")])),
+                html.Tbody([
+                    html.Tr([html.Td("Incidents"), html.Td(f"{v['incidents']:,}"), html.Td(rate(v["incidents_rate"]))]),
+                    html.Tr([html.Td("Deaths"), html.Td(f"{v['deaths']:,}"), html.Td(rate(v["deaths_rate"]))]),
+                ]),
             ]),
             f"Population (2011): {population}"]
 

@@ -4,4 +4,5 @@ dash-leaflet==1.1.3   # app.py works around a viewport-tracking bug in this vers
 flask-compress        # Dash(compress=True): the district shapes go out gzipped
 pandas
 numpy
+requests              # calls the coding server (SERVER_URL)
 gunicorn              # on a host: gunicorn --chdir client app:server

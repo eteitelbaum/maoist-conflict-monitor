@@ -3,12 +3,13 @@
 | File | Contents | Source and license |
 |---|---|---|
 | `satp_incidents.csv` | One row per hand-coded incident (9,921; 2005–2016): every coded column except the two free-text ones (the summary and the coders' description of property damage), plus 2011 district IDs (`pc11_state_id`, `pc11_district_id`; 99 incidents unmatched) | SATP coded data (Teitelbaum, Shaik and Sharma 2026), CC BY 4.0. Built for the DATS 6401 midterm (`midterm/prep_data.py` in the course repository) from `code-satp` and its district crosswalk |
+| `examples.json` | Seven SATP reports for the live tab, each with its coded perpetrator, first action, first target and deaths; all from held-out test sets | Text: South Asia Terrorism Portal (https://www.satp.org), quoted as short examples for a course demonstration. Labels: SATP coded data, CC BY 4.0 |
 | `../assets/districts_2011.geojson` | 641 simplified 2011 Census districts with population | SHRUG 2.2, CC BY-NC-SA 4.0 |
 | `../assets/states_2011.geojson` | 35 simplified 2011 states | SHRUG 2.2, CC BY-NC-SA 4.0 |
 
 The boundaries sit in `assets/` so the browser loads them once, as static files.
 
-**SATP text.** The incident summaries come from the South Asia Terrorism Portal and are covered by its terms of use (https://www.satp.org/disclaimer), so no SATP text is stored in this repository.
+**SATP text.** The incident summaries come from the South Asia Terrorism Portal and are covered by its terms of use (https://www.satp.org/disclaimer), so the data files store no SATP text. The one exception is `examples.json`: seven reports quoted, with the source named, as examples for the live tab.
 
 **SHRUG.** The boundaries and population are derived from SHRUG and carry its license (attribution, non-commercial, share-alike), not the repository's MIT license, which covers the code. Cite:
 
