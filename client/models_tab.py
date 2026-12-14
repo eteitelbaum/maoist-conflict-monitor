@@ -129,13 +129,24 @@ def curve_panel(task, score):
 
 
 def label_panel(task):
-    s = CLS[task]["served"]
-    rows = sorted(s["per_label"], key=lambda r: -r["f1"])
-    names = [f"{pretty(r['label'])} ({r['support']})" for r in rows]
-    fig, kw = hbars(names, [r["f1"] for r in rows], [SERVED] * len(rows), lambda v: f"{v:.2f}",
-                    [f"{pretty(r['label'])}<br>F1 {r['f1']:.2f}<br>precision {r['precision']:.2f}, recall "
-                     f"{r['recall']:.2f}<br>{r['support']} test reports have it" for r in rows], x_range=[0, 1.1])
-    return panel("F1 score by label", "Number of test reports with each label in brackets.", styled(fig, 40 + 26 * len(rows), **kw))
+    t = CLS[task]
+    labels = t["served"]["labels"]
+    support = {r["label"]: r["support"] for r in t["served"]["per_label"]}
+    models = t["f1_by_model"]["models"]
+    z = np.array(t["f1_by_model"]["f1"]).T  # rows: labels, columns: models
+    names = [f"{pretty(lab)} ({support[lab]})" for lab in labels]
+    fig = go.Figure(go.Heatmap(
+        z=z, x=[m.replace(" ", "<br>", 1) if m.startswith("GPT") else m for m in models], y=names, zmin=0.4, zmax=1, showscale=False, xgap=2, ygap=2,
+        colorscale=[[i / 6, c] for i, c in enumerate(BLUES)],
+        text=[[f"{v:.2f}" for v in row] for row in z], texttemplate="%{text}", textfont=dict(size=11),
+        hovertemplate="%{y}<br>%{x}<br>F1 %{z:.2f}<extra></extra>"))
+    fig.add_shape(type="rect", x0=-0.5, x1=0.5, y0=-0.5, y1=len(labels) - 0.5,
+                  line=dict(color=INK, width=2))
+    return panel("F1 score by label", "Each model's F1 for each label, with the number of test reports "
+                 "with that label in brackets. ConfliBERT is outlined.",
+                 styled(fig, 90 + 34 * len(labels), xaxis=dict(side="top", tickangle=0, showgrid=False),
+                        yaxis=dict(autorange="reversed", showgrid=False, ticksuffix="  "),
+                        margin=dict(l=0, r=10, t=10, b=10)), wide=True)
 
 
 def error_panel(task):
@@ -153,22 +164,32 @@ def error_panel(task):
                                             side="top", showgrid=False),
                        yaxis=dict(title=dict(text="Human labels", font=dict(size=11, color=INK_2)),
                                   autorange="reversed", showgrid=False))
+        graph.style = {"maxWidth": "560px"}
         return panel("Confusion matrix", "Test reports by human label and model prediction. The diagonal represents "
-                     "the share predicted correctly.", graph)
-    rows = sorted(s["per_label"], key=lambda r: -(r["fn"] + r["fp"]))
-    names = [pretty(r["label"]) for r in rows][::-1]
+                     "the share predicted correctly.", graph, wide=True)
+    rows = sorted(s["per_label"], key=lambda r: min(r["precision"], r["recall"]))[::-1]
+    names = [pretty(r["label"]) for r in rows]
     fig = go.Figure()
-    for key, name, color in [("fn", "missed (in the human labels, not predicted)", SECOND),
-                             ("fp", "false alarm (predicted, not in the human labels)", SERVED)]:
-        fig.add_trace(go.Bar(y=names, x=[r[key] for r in rows][::-1], orientation="h", name=name,
-                             marker=dict(color=color, cornerradius=4), text=[r[key] for r in rows][::-1],
-                             textposition="outside", cliponaxis=False, textfont=dict(size=11, color=INK),
-                             hovertemplate="%{y}, %{x} " + name.split(" (")[0] + "<extra></extra>"))
-    graph = styled(fig, 80 + 34 * len(rows), barmode="group", bargap=0.3, bargroupgap=0.1,
-                   legend=dict(orientation="h", y=-0.12, x=0, font=dict(size=11)),
-                   margin=dict(l=0, r=40, t=10, b=60), yaxis=dict(ticksuffix="  "))
-    return panel("Errors by label", f"Test reports where the model missed a label or added one, at the "
-                 f"{s['threshold']:.2f} threshold.", graph)
+    for r, y in zip(rows, names):
+        fig.add_trace(go.Scatter(x=[r["precision"], r["recall"]], y=[y, y], mode="lines",
+                                 line=dict(color=NOT_PICKED, width=2), hoverinfo="skip", showlegend=False))
+    for key, name, color, more in [
+            ("recall", "Recall (share of human labels found)", SECOND,
+             lambda r: f"{r['fn']} of {r['support']} missed"),
+            ("precision", "Precision (share of predictions correct)", SERVED,
+             lambda r: f"{r['fp']} of {r['tp'] + r['fp']} false alarms")]:
+        fig.add_trace(go.Scatter(
+            x=[r[key] for r in rows], y=names, mode="markers", name=name,
+            marker=dict(size=11, color=color, line=dict(color="white", width=2)),
+            customdata=[more(r) for r in rows],
+            hovertemplate="%{y}<br>" + key + " %{x:.2f}, %{customdata}<extra></extra>"))
+    lo = min(min(r["precision"], r["recall"]) for r in rows)
+    graph = styled(fig, 90 + 34 * len(rows), xaxis=dict(range=[max(0, lo - 0.05), 1.01]),
+                   yaxis=dict(autorange="reversed", ticksuffix="  ", showgrid=False),
+                   legend=dict(orientation="h", y=-0.15, x=0, font=dict(size=11)),
+                   margin=dict(l=0, r=10, t=10, b=60))
+    return panel("Precision and recall by label", f"Shares of each label, so rare and common labels "
+                 f"compare fairly. Labels are assigned at the {s['threshold']:.2f} threshold.", graph, wide=True)
 
 
 # --- Death panels ------------------------------------------------------------------------

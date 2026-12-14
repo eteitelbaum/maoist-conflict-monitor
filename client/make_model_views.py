@@ -147,6 +147,23 @@ for task, f in paper_files.items():
     # the retrained model, against the paper's ConfliBERT on all the training data
     check(f"{task} served vs paper ConfliBERT ({headline})", served[headline], full[headline], tol=0.007)
     g = llm[llm.task == task]
+    # F1 for each label, every model: ConfliBERT is the served model, the rest the paper's runs
+    labels = views["classification"][task]["served"]["labels"]
+    served_f1 = {r["label"]: r["f1"] for r in views["classification"][task]["served"]["per_label"]}
+    cols = {lab: (f"{lab}_f1-score" if task == "perpetrator" else f"test_{lab}_f1-score") for lab in labels}
+    by_model = [("ConfliBERT", [served_f1[lab] for lab in labels])]
+    top = s[s.fraction_raw == 1].set_index("model_label")
+    for m in ["BERT", "DistilBERT", "ELECTRA", "RoBERTa", "XLNet"]:
+        by_model.append((m, [r4(top.loc[m, cols[lab]]) for lab in labels]))
+    prefix = {"perpetrator": "perpetrator", "action_type": "actiontype", "target_type": "targettype"}[task]
+    for name, key in [("GPT-5.2", "gpt52"), ("GPT-4.1-mini", "gpt41mini"), ("GPT-4o-mini", "gpt4omini")]:
+        for mode, short in [("fewshot", "few-shot"), ("zeroshot", "zero-shot")]:
+            m = json.loads((PAPER / "classification" / "results" / f"{prefix}_{key}_{mode}_metrics.json").read_text())
+            row = g[(g.model == name) & (g["mode"] == mode)].iloc[0]
+            check(f"{task} {name} {mode} file matches the paper's table", m["macro_f1"], row.macro_f1, tol=1e-9)
+            by_model.append((f"{name} {short}", [r4(m["per_label"][lab]["f1-score"]) for lab in labels]))
+    views["classification"][task]["f1_by_model"] = {"models": [m for m, _ in by_model],
+                                                    "f1": [v for _, v in by_model]}
     views["classification"][task].update({
         "headline": headline,
         "paper": rows,
