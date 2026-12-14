@@ -153,9 +153,8 @@ def error_panel(task):
                                             side="top", showgrid=False),
                        yaxis=dict(title=dict(text="Human labels", font=dict(size=11, color=INK_2)),
                                   autorange="reversed", showgrid=False))
-        return panel("Confusion matrix", "Test reports by human label and model prediction. Each row's "
-                     "percentages show how that label's reports were predicted, and the diagonal is the share "
-                     "predicted correctly.", graph)
+        return panel("Confusion matrix", "Test reports by human label and model prediction. The diagonal represents "
+                     "the share predicted correctly.", graph)
     rows = sorted(s["per_label"], key=lambda r: -(r["fn"] + r["fp"]))
     names = [pretty(r["label"]) for r in rows][::-1]
     fig = go.Figure()
