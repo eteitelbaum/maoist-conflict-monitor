@@ -136,12 +136,15 @@ def hover_panel(feature, values, state):
     p = feature["properties"]
     if state != "All states" and p["pc11_state_id"] not in STATE_IDS[state]:
         return html.Span("Outside the selected state", className="hint")
-    v = values.get(p["pc11_district_id"], {"incidents": 0, "rate": 0})
+    v = values.get(p["pc11_district_id"], {"incidents": 0, "rate": None})
+    # one shape has no population: the part of Jammu and Kashmir the 2011 Census did not cover
+    rate = "n/a" if v["rate"] is None else f"{v['rate']:.2f}"
+    population = "n/a" if p.get("population") is None else f"{int(p['population']):,}"
     return [html.B(p["district_name"]), html.Br(),
             STATE_NAMES.get(p["pc11_state_id"], ""), html.Br(),
             f"Incidents: {v['incidents']:,}", html.Br(),
-            f"Per 100,000 people per year: {v['rate']:.2f}", html.Br(),
-            f"Population (2011): {int(p['population']):,}"]
+            f"Per 100,000 people per year: {rate}", html.Br(),
+            f"Population (2011): {population}"]
 
 
 # --- Play button -------------------------------------------------------------------------
