@@ -23,7 +23,7 @@ GRID, INK, INK_2 = "#e7e7e7", "#191919", "#666666"
 
 # Used until /model-info answers; the same values the server reports
 DEFAULT_RULES = {"perpetrator": 0.8, "action_type": 0.5, "target_type": 0.4}
-NAMES = {"perpetrator": "Who acted", "action_type": "What they did", "target_type": "Whom it targeted"}
+NAMES = {"perpetrator": "Who Acted", "action_type": "What They Did", "target_type": "Whom It Targeted"}
 LLM_NOTES = {
     "no_token": "the Llama step is off on this server",
     "daily_limit": "the server's daily limit of Llama calls is used up",
@@ -59,13 +59,13 @@ def rules():
 def layout():
     return html.Div(className="coder", children=[
         html.Div(className="coder-input", children=[
-            html.Label("Start from an example", htmlFor="example", className="ctl"),
+            html.Label("Start From an Example", htmlFor="example", className="ctl"),
             dcc.Dropdown(id="example", clearable=False, value=0,
                          options=[{"label": e["label"], "value": i} for i, e in enumerate(EXAMPLES)]),
             html.Label("Report", htmlFor="report", className="ctl"),
             dcc.Textarea(id="report", value=EXAMPLES[0]["text"], className="report",
                          placeholder="Paste a report of an incident (20 to 10,000 characters)"),
-            html.Button("Code it", id="code-it", className="code-it"),
+            html.Button("Code It", id="code-it", className="code-it"),
             html.P(className="note", children=[
                 "Examples are reports from the South Asia Terrorism Portal (",
                 html.A("satp.org", href="https://www.satp.org", target="_blank"),
@@ -73,7 +73,7 @@ def layout():
                 "Edit one, or paste your own."]),
         ]),
         dcc.Loading(type="dot", color=PICKED, parent_className="coding-wrap", children=html.Div(id="coding", className="coding",
-                    children=html.P("Press “Code it” to code the report.", className="note"))),
+                    children=html.P("Press “Code It” to code the report.", className="note"))),
     ])
 
 
@@ -170,7 +170,7 @@ def compare_table(coding, coded):
     head = html.Thead(html.Tr([html.Th(""), html.Th("Model"), html.Th("Hand-coded")]))
     body = html.Tbody([html.Tr([html.Td(k), html.Td(model[k]), html.Td(hand[k])]) for k in model])
     return html.Section(className="panel", children=[
-        html.H3("Model vs. hand-coded"), html.Table([head, body], className="compare"),
+        html.H3("Model vs. Hand-Coded"), html.Table([head, body], className="compare"),
         html.P("Hand-coded: the first action and target the coders recorded.", className="note")])
 
 

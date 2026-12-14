@@ -31,7 +31,7 @@ server = app.server  # for gunicorn
 # --- Layout ------------------------------------------------------------------------------
 controls = html.Div(className="sidebar", children=[
     html.Label("State", htmlFor="state", className="ctl"),
-    dcc.Dropdown(id="state", options=["All states"] + sorted(STATE_IDS), value="All states",
+    dcc.Dropdown(id="state", options=["All States"] + sorted(STATE_IDS), value="All States",
                  clearable=False),
 
     html.Label("Years", className="ctl"),
@@ -42,13 +42,13 @@ controls = html.Div(className="sidebar", children=[
                 title="Step through the years one at a time"),
     dcc.Interval(id="ticker", interval=PLAY_MS, disabled=True),
 
-    html.Label("Action taker", className="ctl"),
+    html.Label("Action Taker", className="ctl"),
     dcc.RadioItems(id="perpetrator", options=list(PERPETRATORS), value="All"),
 
-    html.Label("Color districts by", className="ctl"),
+    html.Label("Color Districts By", className="ctl"),
     dcc.RadioItems(id="count", options=list(COUNTS), value="Incidents"),
 
-    html.Label("Show as", className="ctl"),
+    html.Label("Show As", className="ctl"),
     dcc.RadioItems(id="scale", options=list(SCALES), value="Total"),
 
     html.P(id="n-selected", className="note"),
@@ -112,11 +112,11 @@ def recolor(state, years, perp_label, count_label, scale_label):
     perpetrator = PERPETRATORS[perp_label]
     table, edges, colors = district_colors(state, years, perpetrator, count, per_year)
 
-    states = None if state == "All states" else STATE_IDS[state]
+    states = None if state == "All States" else STATE_IDS[state]
     hideout = {"colors": table["color"].to_dict(), "states": states}
     values = table[["incidents", "deaths", "incidents_rate", "deaths_rate"]].to_dict("index")
 
-    measure = f"{count_label} per 100,000 people per year" if per_year else count_label
+    measure = f"{count_label} per 100,000 People per Year" if per_year else count_label
     decimals = 2 if per_year else 0
     boxes = [html.Span([html.I(style={"background": c}), t])
              for c, t in zip(colors, legend_labels(edges, decimals))]
@@ -136,7 +136,7 @@ def recolor(state, years, perp_label, count_label, scale_label):
     caption = (f"Each district's color is its {what}. Colors are {max(len(edges) - 1, 0)} quantile "
                f"classes {classes}; light grey: no {count}.{deaths_note} {n_unmatched} of the "
                f"{len(inc):,} selected incidents have no matched district and are not on the map.")
-    title = f"{measure}, by district, {period}"
+    title = f"{measure} by District, {period}"
     return (hideout, values, legend, title, caption,
             f"{len(inc):,} incidents and {n_deaths:,} deaths selected")
 
@@ -144,7 +144,7 @@ def recolor(state, years, perp_label, count_label, scale_label):
 @callback(Output("map", "viewport"), Input("state", "value"), prevent_initial_call=True)
 def zoom_to_state(state):
     """Fly to the selected state, or back to all of India."""
-    bounds = INDIA_BOUNDS if state == "All states" else STATE_BOUNDS[state]
+    bounds = INDIA_BOUNDS if state == "All States" else STATE_BOUNDS[state]
     return {"bounds": bounds, "transition": "flyToBounds"}
 
 
@@ -155,7 +155,7 @@ def hover_panel(feature, values, state):
     if not feature or not values:
         return html.Span("Hover over a district", className="hint")
     p = feature["properties"]
-    if state != "All states" and p["pc11_state_id"] not in STATE_IDS[state]:
+    if state != "All States" and p["pc11_state_id"] not in STATE_IDS[state]:
         return html.Span("Outside the selected state", className="hint")
     v = values.get(p["pc11_district_id"])
     if v is None:

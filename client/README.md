@@ -31,7 +31,7 @@ The district shapes load once from `assets/`. A filter change sends only each di
 
 ## Code a report
 
-- Pick one of seven example reports, or edit one, or paste your own, and press **Code it**. The client sends the text to the server's `/classify` and draws the answer; it holds no models.
+- Pick one of seven example reports, or edit one, or paste your own, and press **Code It**. The client sends the text to the server's `/classify` and draws the answer; it holds no models.
 - **Who acted, what they did, whom it targeted:** one bar per label, highest on top. Blue bars and ✓: the labels the model picks. The dashed line is the decision threshold (0.50 for actions, 0.40 for targets, read from `/model-info`); for who acted, the model picks the most likely side, and the line marks 0.80, below which the pick is flagged. "(close call)": within 0.20 of the threshold.
 - **Flags** pair an icon with words (✓ confident, ⚠ low confidence), so color is never the only cue.
 - **Deaths:** the count, which model it came from, and a ⚠ check flag when Flan-T5 and Llama disagree or Llama could not be asked. Counted only when an armed assault or bombing is found.

@@ -80,7 +80,7 @@ EMPTY = "#eeeeee"
 def filter_incidents(state, years, perpetrator):
     """Incidents in the state (or all), year range and perpetrator (None = everyone)."""
     out = INCIDENTS[INCIDENTS["year"].between(years[0], years[1])]
-    if state != "All states":
+    if state != "All States":
         out = out[out["state"] == state]
     if perpetrator is not None:
         out = out[out["perpetrator"] == perpetrator]

@@ -97,7 +97,7 @@ def compare_panel(task, score):
     fig, kw = hbars(names, [r[1] for r in rows], [SERVED if "this app" in r[2] else OTHER for r in rows],
                     lambda v: f"{v:.3f}", [f"{r[0]}<br>{r[2]}<br>{F1_NAMES[score]} {r[1]:.3f}" for r in rows],
                     x_range=[0, 1.08])
-    return panel("Compared with other models", f"{cap(F1_NAMES[score])} on the test set. Comparison of fine-tuned ConfliBERT with other fine-tuned encoders and "
+    return panel("Compared With Other Models", f"{cap(F1_NAMES[score])} on the test set. Comparison of fine-tuned ConfliBERT with other fine-tuned encoders and "
                  "a prompted GPT-4.1 mini (few-shot).",
                  styled(fig, 40 + 24 * len(rows), **kw))
 
@@ -124,7 +124,7 @@ def curve_panel(task, score):
     end = [r for r in t["paper"] if r["model"] == "ConfliBERT" and r["train_n"] == last][0]
     fig.add_annotation(x=np.log10(last), y=end[score], text="ConfliBERT", showarrow=False, xanchor="left",
                        xshift=8, font=dict(color=INK, size=11))
-    return panel("With less training data", f"{cap(F1_NAMES[score])} for five encoders compared with "
+    return panel("With Less Training Data", f"{cap(F1_NAMES[score])} for five encoders compared with "
                  "ConfliBERT at 3% to 100% of the training data. The dashed line "
                  "is GPT-4.1 mini few-shot, which needs no training data.",
                  styled(fig, 300, showlegend=False,
@@ -146,7 +146,7 @@ def label_panel(task):
         hovertemplate="%{y}<br>%{x}<br>F1 %{z:.2f}<extra></extra>"))
     fig.add_shape(type="rect", x0=-0.5, x1=0.5, y0=-0.5, y1=len(labels) - 0.5,
                   line=dict(color=INK, width=2))
-    return panel("F1 score by label", "Each model's F1 for each label. Test reports with the label in "
+    return panel("F1 Score by Label", "Each model's F1 for each label. Test reports with the label in "
                  "brackets. ConfliBERT is outlined.",
                  styled(fig, 90 + 34 * len(labels), xaxis=dict(side="top", tickangle=-40, showgrid=False),
                         yaxis=dict(autorange="reversed", showgrid=False, ticksuffix="  "),
@@ -168,7 +168,7 @@ def error_panel(task):
                                             side="top", showgrid=False),
                        yaxis=dict(title=dict(text="Human labels", font=dict(size=11, color=INK_2)),
                                   autorange="reversed", showgrid=False))
-        return panel("Confusion matrix", "Test reports by human label and model prediction. The diagonal represents "
+        return panel("Confusion Matrix", "Test reports by human label and model prediction. The diagonal represents "
                      "the share predicted correctly.", graph)
     rows = sorted(s["per_label"], key=lambda r: min(r["precision"], r["recall"]))[::-1]
     names = [pretty(r["label"]) for r in rows]
@@ -191,7 +191,7 @@ def error_panel(task):
                    yaxis=dict(autorange="reversed", ticksuffix="  ", showgrid=False),
                    legend=dict(orientation="h", y=-0.15, x=0, font=dict(size=11)),
                    margin=dict(l=0, r=10, t=10, b=60))
-    return panel("Precision and recall by label", f"Shares of each label, so rare and common labels "
+    return panel("Precision and Recall by Label", f"Shares of each label, so rare and common labels "
                  f"compare fairly. Labels are assigned at the {s['threshold']:.2f} threshold.", graph)
 
 
@@ -213,7 +213,7 @@ def death_compare_panel(score):
             if lower else f"{DEATH_SCORES[score]} on the test set. ") + \
         "Comparison of fine-tuned Flan-T5-Large, with Llama-3.3-70B counting again at 3+, with other " \
         "fine-tuned and prompted models."
-    return panel("Compared with other models", note, styled(fig, 40 + 24 * len(rows), **kw))
+    return panel("Compared With Other Models", note, styled(fig, 40 + 24 * len(rows), **kw))
 
 
 def death_bins_panel():
@@ -230,7 +230,7 @@ def death_bins_panel():
     n = {x["bin"]: x["n"] for x in s["pipeline"]["bins"]}
     fig.update_xaxes(ticktext=[f"{k}<br>n = {v}" for k, v in n.items()], tickvals=list(n))
     d = s["disagree"]
-    return panel("By number of deaths", [
+    return panel("By Number of Deaths", [
         "Exact match by the human-coded death count. Flan-T5 is least accurate for large counts, so when it "
         f"counts 3 or more ({s['share_recounted']:.0%} of test reports) Llama counts again and its count is used. ",
         html.B(f"They disagreed on {d['n']} test reports. Llama was right on {d['llama_right']} "
@@ -253,7 +253,7 @@ def death_grid_panel():
         colorscale=[[i / 6, c] for i, c in enumerate(BLUES[1:] + ["#0e3d7e"])], showscale=False, xgap=1, ygap=1,
         text=np.where(z > 0, z.astype(str), ""), texttemplate="%{text}", textfont=dict(size=10),
         customdata=z, hovertemplate="human label %{y}, model's prediction %{x}, %{customdata} reports<extra></extra>"))
-    return panel("Confusion matrix", "Test reports by human-coded and predicted deaths. The diagonal is "
+    return panel("Confusion Matrix", "Test reports by human-coded and predicted deaths. The diagonal is "
                  "exact, and darker cells hold more reports.",
                  styled(fig, 380, xaxis=dict(title=dict(text="Model's prediction", font=dict(size=11, color=INK_2)),
                                              showgrid=False, type="category"),
