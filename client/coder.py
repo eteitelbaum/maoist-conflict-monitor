@@ -1,4 +1,4 @@
-"""The "Code a report" tab: send a report to the coding server and show what the models say.
+"""The "Code a Report" tab: send a report to the coding server and show what the models say.
 
 The client holds no models. It POSTs the text to the server's /classify endpoint and draws
 the answer: one bar chart of probabilities per classifier, and a tile for the death count.

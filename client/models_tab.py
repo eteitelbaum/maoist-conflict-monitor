@@ -1,4 +1,4 @@
-"""The "Model performance" tab: how the served models do on held-out test sets.
+"""The "Model Performance" tab: how the served models do on held-out test sets.
 
 Every number comes from data/model_views.json, written by make_model_views.py from the saved
 test-set predictions and the papers' result tables (totals only, no report text).

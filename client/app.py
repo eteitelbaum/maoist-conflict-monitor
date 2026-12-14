@@ -90,9 +90,9 @@ map_tab = html.Div(className="body", children=[
 app.layout = html.Div(className="page", children=[
     html.H1("Maoist Conflict Monitor"),
     dcc.Tabs(className="tabs", children=[
-        dcc.Tab(label=f"Map of incidents, {FIRST_YEAR}–{LAST_YEAR}", children=map_tab),
-        dcc.Tab(label="Model performance", children=models_tab.layout()),
-        dcc.Tab(label="Code a report", children=coder.layout()),
+        dcc.Tab(label=f"Map of Incidents, {FIRST_YEAR}–{LAST_YEAR}", children=map_tab),
+        dcc.Tab(label="Model Performance", children=models_tab.layout()),
+        dcc.Tab(label="Code a Report", children=coder.layout()),
     ]),
     dcc.Store(id="values"),  # each district's counts and rates, for the hover panel
 ])
