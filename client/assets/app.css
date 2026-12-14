@@ -25,3 +25,7 @@ main { flex: 1; min-width: 0; }
         padding: 0.5rem 0.7rem; border-radius: 5px; box-shadow: 0 0 6px rgba(0, 0, 0, 0.25);
         font-size: 0.85rem; line-height: 1.4; min-width: 12rem; pointer-events: none; }
 .info .hint { color: #666; }
+.info table.nums { border-collapse: collapse; margin: 0.3rem 0; }
+.info table.nums th, .info table.nums td { padding: 0 0.5rem 0 0; text-align: right; font-weight: normal; }
+.info table.nums th { color: #666; font-size: 0.8rem; }
+.info table.nums td:first-child { text-align: left; }

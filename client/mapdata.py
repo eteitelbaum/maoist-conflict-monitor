@@ -103,31 +103,36 @@ def class_breaks(values, k=5, decimals=1):
     return edges
 
 
-def _values(inc, n_years, per_year):
-    """Each district's incidents, rate (per 100,000 people per year) and the value mapped."""
-    counts = inc.groupby("pc11_district_id").size()
+def _values(inc, n_years, count, per_year):
+    """Each district's incidents and deaths, both as rates (per 100,000 people per year), and
+    the value mapped: `count` is "incidents" or "deaths", as a total or a rate."""
+    by_district = inc.groupby("pc11_district_id")
     out = DISTRICTS.set_index("pc11_district_id")[["population"]].copy()
-    out["incidents"] = counts.reindex(out.index, fill_value=0).astype(int)
-    # per year, so the rate doesn't grow with the number of years selected
-    out["rate"] = (out["incidents"] / out["population"] / n_years * 100_000).round(2)
-    out["value"] = out["rate" if per_year else "incidents"].where(out["incidents"] > 0)
+    out["incidents"] = by_district.size().reindex(out.index, fill_value=0).astype(int)
+    # deaths: all sides, as coded (total_fatalities); 2 incidents with no count add 0
+    out["deaths"] = by_district["total_fatalities"].sum().reindex(out.index, fill_value=0).astype(int)
+    for c in ("incidents", "deaths"):
+        # per year, so the rate doesn't grow with the number of years selected
+        out[f"{c}_rate"] = (out[c] / out["population"] / n_years * 100_000).round(2)
+    column = f"{count}_rate" if per_year else count
+    out["value"] = out[column].where(out[count] > 0)  # none: grey, not the lowest color
     return out
 
 
-def district_colors(state, years, perpetrator, per_year):
+def district_colors(state, years, perpetrator, count, per_year):
     """Everything the map needs for one set of filters.
 
-    Returns (table, edges, colors): table has one row per district (incidents, rate, color);
-    edges and colors are the legend's classes. Edges come from the districts with incidents.
-    For a single year (as when the play button steps through the years) they come from every
-    single year pooled, so a color means the same number in each year of the animation.
+    Returns (table, edges, colors): table has one row per district (counts, rates, color);
+    edges and colors are the legend's classes. Edges come from the districts with at least one
+    incident (or death). For a single year (as when the play button steps through the years)
+    they come from every single year pooled, so a color means the same number in each year.
     """
     n_years = years[1] - years[0] + 1
-    table = _values(filter_incidents(state, years, perpetrator), n_years, per_year)
+    table = _values(filter_incidents(state, years, perpetrator), n_years, count, per_year)
     decimals = 2 if per_year else 0
 
     if n_years == 1:
-        pooled = pd.concat([_values(filter_incidents(state, (y, y), perpetrator), 1, per_year)["value"]
+        pooled = pd.concat([_values(filter_incidents(state, (y, y), perpetrator), 1, count, per_year)["value"]
                             for y in range(FIRST_YEAR, LAST_YEAR + 1)])
     else:
         pooled = table["value"]

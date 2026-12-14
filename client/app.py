@@ -14,7 +14,8 @@ from dash import Dash, Input, Output, State, callback, dcc, html, no_update
 from mapdata import (EMPTY, FIRST_YEAR, INDIA_BOUNDS, LAST_YEAR, PERPETRATORS, STATE_BOUNDS,
                      STATE_IDS, STATE_NAMES, district_colors, filter_incidents, legend_labels)
 
-MEASURES = {"Incidents": False, "Incidents per 100,000 people per year": True}
+COUNTS = {"Incidents": "incidents", "Deaths": "deaths"}
+SCALES = {"Total": False, "Per 100,000 people per year": True}
 PLAY_MS = 1200  # time on each year when playing
 
 app = Dash(__name__, title="Maoist Conflict Monitor", compress=True)
@@ -37,8 +38,11 @@ controls = html.Div(className="sidebar", children=[
     html.Label("Action taker", className="ctl"),
     dcc.RadioItems(id="perpetrator", options=list(PERPETRATORS), value="All"),
 
-    html.Label("Map shows", className="ctl"),
-    dcc.RadioItems(id="measure", options=list(MEASURES), value="Incidents"),
+    html.Label("Count", className="ctl"),
+    dcc.RadioItems(id="count", options=list(COUNTS), value="Incidents"),
+
+    html.Label("As", className="ctl"),
+    dcc.RadioItems(id="scale", options=list(SCALES), value="Total"),
 
     html.P(id="n-selected", className="note"),
 ])
@@ -77,7 +81,7 @@ app.layout = html.Div(className="page", children=[
             html.P(id="caption", className="note"),
         ]),
     ]),
-    dcc.Store(id="values"),  # each district's count and rate, for the hover panel
+    dcc.Store(id="values"),  # each district's counts and rates, for the hover panel
 ])
 
 
@@ -86,38 +90,42 @@ app.layout = html.Div(className="page", children=[
     Output("districts", "hideout"), Output("values", "data"), Output("legend", "children"),
     Output("map-title", "children"), Output("caption", "children"), Output("n-selected", "children"),
     Input("state", "value"), Input("years", "value"), Input("perpetrator", "value"),
-    Input("measure", "value"),
+    Input("count", "value"), Input("scale", "value"),
 )
-def recolor(state, years, perp_label, measure):
+def recolor(state, years, perp_label, count_label, scale_label):
     """New colors for the current filters: only these go to the browser, not the shapes."""
     years = sorted(years)
-    per_year = MEASURES[measure]
+    count, per_year = COUNTS[count_label], SCALES[scale_label]
     perpetrator = PERPETRATORS[perp_label]
-    table, edges, colors = district_colors(state, years, perpetrator, per_year)
+    table, edges, colors = district_colors(state, years, perpetrator, count, per_year)
 
     states = None if state == "All states" else STATE_IDS[state]
     hideout = {"colors": table["color"].to_dict(), "states": states}
-    values = table[["incidents", "rate"]].to_dict("index")
+    values = table[["incidents", "deaths", "incidents_rate", "deaths_rate"]].to_dict("index")
 
+    measure = f"{count_label} per 100,000 people per year" if per_year else count_label
     decimals = 2 if per_year else 0
     boxes = [html.Span([html.I(style={"background": c}), t])
              for c, t in zip(colors, legend_labels(edges, decimals))]
-    boxes.append(html.Span([html.I(style={"background": EMPTY}), "No incidents"]))
+    boxes.append(html.Span([html.I(style={"background": EMPTY}), f"No {count}"]))
     legend = [html.B(measure)] + boxes
 
     inc = filter_incidents(state, years, perpetrator)
     n_unmatched = int(inc["pc11_district_id"].isna().sum())
+    n_deaths = int(inc["total_fatalities"].sum())
     period = f"{years[0]}–{years[1]}" if years[0] != years[1] else str(years[0])
-    what = (f"incidents per 100,000 people (2011 Census) per year, averaged over {period}"
-            if per_year else f"number of incidents, {period}")
+    what = (f"{count} per 100,000 people (2011 Census) per year, averaged over {period}"
+            if per_year else f"number of {count}, {period}")
     classes = ("pooled over every single year, so colors compare across years"
-               if years[0] == years[1] else "of the districts with at least one incident")
+               if years[0] == years[1] else f"of the districts with at least one {count[:-1]}")
+    deaths_note = (" Deaths are as coded from SATP's reports: all sides, including attackers "
+                   "claimed killed; injuries are not included." if count == "deaths" else "")
     caption = (f"Each district's color is its {what}. Colors are {max(len(edges) - 1, 0)} quantile "
-               f"classes {classes}; light grey: no incidents. {n_unmatched} of the {len(inc):,} "
-               "selected incidents have no matched district and are not on the map.")
-    title = ("Incidents per 100,000 people per year, by district" if per_year
-             else "Incidents by district") + f", {period}"
-    return hideout, values, legend, title, caption, f"{len(inc):,} incidents selected"
+               f"classes {classes}; light grey: no {count}.{deaths_note} {n_unmatched} of the "
+               f"{len(inc):,} selected incidents have no matched district and are not on the map.")
+    title = f"{measure}, by district, {period}"
+    return (hideout, values, legend, title, caption,
+            f"{len(inc):,} incidents and {n_deaths:,} deaths selected")
 
 
 @callback(Output("map", "viewport"), Input("state", "value"), prevent_initial_call=True)
@@ -130,20 +138,27 @@ def zoom_to_state(state):
 @callback(Output("info", "children"), Input("districts", "hoverData"), Input("values", "data"),
           State("state", "value"))
 def hover_panel(feature, values, state):
-    """Name, state, count and rate of the district under the mouse."""
+    """Name, state, counts and rates of the district under the mouse."""
     if not feature or not values:
         return html.Span("Hover over a district", className="hint")
     p = feature["properties"]
     if state != "All states" and p["pc11_state_id"] not in STATE_IDS[state]:
         return html.Span("Outside the selected state", className="hint")
-    v = values.get(p["pc11_district_id"], {"incidents": 0, "rate": None})
-    # one shape has no population: the part of Jammu and Kashmir the 2011 Census did not cover
-    rate = "n/a" if v["rate"] is None else f"{v['rate']:.2f}"
+    v = values.get(p["pc11_district_id"])
+    if v is None:
+        return html.Span("No data for this district", className="hint")
+
+    def rate(x):  # one shape has no population: the part of J&K the 2011 Census did not cover
+        return "n/a" if x is None else f"{x:.2f}"
+
     population = "n/a" if p.get("population") is None else f"{int(p['population']):,}"
     return [html.B(p["district_name"]), html.Br(),
-            STATE_NAMES.get(p["pc11_state_id"], ""), html.Br(),
-            f"Incidents: {v['incidents']:,}", html.Br(),
-            f"Per 100,000 people per year: {rate}", html.Br(),
+            STATE_NAMES.get(p["pc11_state_id"], ""),
+            html.Table(className="nums", children=[
+                html.Tr([html.Th(""), html.Th("Total"), html.Th("Per 100k/yr")]),
+                html.Tr([html.Td("Incidents"), html.Td(f"{v['incidents']:,}"), html.Td(rate(v["incidents_rate"]))]),
+                html.Tr([html.Td("Deaths"), html.Td(f"{v['deaths']:,}"), html.Td(rate(v["deaths_rate"]))]),
+            ]),
             f"Population (2011): {population}"]
 
 

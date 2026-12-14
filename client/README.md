@@ -15,10 +15,10 @@ On a host: `gunicorn --chdir client app:server`.
 
 ## Map
 
-- **Filters:** state (the map flies to it), years, action taker (Maoists, security forces, unknown), and incidents or incidents per 100,000 people per year (2011 Census).
+- **Filters:** state (the map flies to it), years, action taker (Maoists, security forces, unknown); count incidents or deaths, as a total or per 100,000 people per year (2011 Census). Deaths are as coded: all sides, including attackers claimed killed; not injuries.
 - **Colors:** quantile classes of the districts with at least one incident (ColorBrewer OrRd); grey for none. For a single year, the classes come from every year pooled, so a color means the same number in each year.
 - **Play** steps through the years one at a time.
-- **Hover** a district for its name, state, count, rate and population.
+- **Hover** a district for its name, state, incidents and deaths (totals and rates) and population.
 
 The district shapes load once from `assets/`. A filter change sends only each district's color, through the GeoJSON layer's `hideout`, and `assets/map.js` restyles the shapes already in the browser, so the map neither reloads nor flashes.
 
