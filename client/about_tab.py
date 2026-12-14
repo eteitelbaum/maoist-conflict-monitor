@@ -1,0 +1,95 @@
+"""The "About" tab: where the data come from, how the models were trained and what the scores mean."""
+
+from dash import dcc, html
+
+TEXT = """
+## About This App
+
+The Maoist Conflict Monitor maps incidents in India's Maoist insurgency and shows how well
+machine learning models code reports of them. It was built as a final project for DATS 6401,
+Visualization of Complex Data, at George Washington University.
+
+## Data
+
+Every incident comes from the [South Asia Terrorism Portal](https://www.satp.org) (SATP), which
+publishes short reports of incidents in its timeline of the Maoist insurgency. Coders read the
+reports for 2005–2016 and coded 9,921 incidents, recording who acted, what they did, whom they
+targeted and how many people died. These hand-coded incidents are on the map, and every model in
+the app was trained and tested on them.
+
+Deaths count everyone reported killed on all sides, including attackers claimed killed. Injuries
+are not counted.
+
+The app stores no report text. The seven examples on the Code a Report tab are quoted from SATP,
+all from held-out test sets.
+
+## Map
+
+Incidents are placed in 2011 Census districts. 99 of the 9,921 could not be matched to a district
+and are left off the map. Districts are colored in quantile classes, and a single year uses classes
+pooled over all years so colors compare from year to year.
+
+## Models
+
+**Actor, action and target.** Three ConfliBERT models, each fine-tuned on the hand-coded
+incidents. The incidents were split at random into training (80%), validation (10%) and test (10%)
+sets. Each model trained for two epochs, and the better epoch was chosen on the validation set.
+
+- Actor gives one label, Security forces, Maoists or Unknown.
+- Action can give several labels. A label is assigned when its probability is above 0.50.
+- Target can give several labels. Reports with rare targets were drawn more often in training, and
+  the probabilities were calibrated on the validation set. A label is assigned when its probability
+  is 0.40 or more.
+
+**Deaths.** A fine-tuned Flan-T5-Large model counts deaths in reports of armed assaults and
+bombings, the incidents it was trained on (split 60/20/20 into training, validation and test sets).
+It is least accurate for large counts, so when it counts 3 or more, Llama-3.3-70B-Instruct counts
+again from a prompt with nine worked examples, and Llama's count is used. Other incidents get no
+death count. About 3% of them had deaths, mostly kidnappings.
+
+**Comparison models.** The Model Performance tab compares ConfliBERT with five other encoders
+(BERT, DistilBERT, ELECTRA, RoBERTa and XLNet) fine-tuned the same way, and with GPT-4.1 mini.
+GPT-4.1 mini is not fine-tuned. Its prompt gives the category definitions and a few labeled
+examples (three for actor, five for action and target), which is called few-shot prompting. The
+learning curves retrain each encoder on 3% to 100% of the training set. The other encoders were
+trained without the extra weight on rare targets, which explains most of ConfliBERT's lead on the
+rarest targets.
+
+## Scores
+
+All scores are on held-out test sets that the models never saw in training. These hold 992
+incidents for actor, 986 for action, 982 for target and 859 armed assaults and bombings for deaths.
+
+- **Precision** is the share of the model's labels that are correct.
+- **Recall** is the share of the human labels that the model also assigned.
+- **F1** combines precision and recall into one score from 0 to 1.
+- **Weighted F1** (actor) averages the F1 of each label, weighted by how common the label is.
+- **Micro F1** (action and target) pools every label decision before computing F1.
+- **Macro F1** averages the labels equally, so rare labels count as much as common ones.
+- **Mean absolute error** is the average number of deaths by which a count is off.
+
+## Low-Confidence Flags
+
+The Code a Report tab flags a coding as low confidence when the actor model's top probability is
+under 0.80, or when an action or target label's probability is within 0.20 of its threshold or no
+label passes it. On the test sets, 4% of actor codings are flagged, and they are right 44% of the
+time against 97% for the rest. For action the figures are 8%, 48% and 92%, and for target 19%,
+38% and 89%. The cutoffs were chosen on these same test sets.
+
+## Sources and Credits
+
+- Incident reports from the [South Asia Terrorism Portal](https://www.satp.org), under its
+  [terms of use](https://www.satp.org/disclaimer).
+- Coded data by Teitelbaum, Shaik and Sharma (2026), CC BY 4.0.
+- The models and their evaluation come from two working papers, "The Limits and Promise of
+  Automated Event Coding" (actor, action and target) and "From Narratives to Numbers" (deaths).
+- District boundaries and population from SHRUG 2.2 (Asher, Lunt, Matsuura and Novosad 2021),
+  CC BY-NC-SA 4.0. Map tiles by Esri.
+- Code for the app at [github.com/eteitelbaum/maoist-conflict-monitor](https://github.com/eteitelbaum/maoist-conflict-monitor),
+  and for training at [github.com/eteitelbaum/code-satp](https://github.com/eteitelbaum/code-satp).
+  The models are on the [Hugging Face Hub](https://huggingface.co/eteitelbaum).
+"""
+
+
+def layout():
+    return html.Div(className="about", children=dcc.Markdown(TEXT, link_target="_blank"))

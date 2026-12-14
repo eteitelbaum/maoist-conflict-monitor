@@ -3,7 +3,7 @@
 Run from the repository root:   python client/app.py     (http://127.0.0.1:8050)
 On a host:                      gunicorn --chdir client app:server
 
-Three tabs:
+Four tabs:
 - Map: a district map of the hand-coded incidents, 2005-2016. Filter changes recolor the
   districts without resending their shapes: the shapes load once from assets/, and a
   JavaScript style function (assets/map.js) colors them from the layer's `hideout`.
@@ -11,13 +11,15 @@ Three tabs:
   (models_tab.py, from data/model_views.json).
 - Code a report: sends a report to the coding server (SERVER_URL) and shows its answer;
   the code is in coder.py.
+- About: data, models and scores (about_tab.py).
 """
 
 import dash_leaflet as dl
 from dash import Dash, Input, Output, State, callback, dcc, html, no_update
 
 import coder  # noqa: F401 -- registers the "Code a report" callbacks
-import models_tab  # the "Model performance" tab
+import about_tab
+import models_tab  # the "Model Performance" tab
 from mapdata import (EMPTY, FIRST_YEAR, INDIA_BOUNDS, LAST_YEAR, PERPETRATORS, STATE_BOUNDS,
                      STATE_IDS, STATE_NAMES, district_colors, filter_incidents, legend_labels)
 
@@ -93,6 +95,7 @@ app.layout = html.Div(className="page", children=[
         dcc.Tab(label=f"Map of Incidents, {FIRST_YEAR}–{LAST_YEAR}", children=map_tab),
         dcc.Tab(label="Model Performance", children=models_tab.layout()),
         dcc.Tab(label="Code a Report", children=coder.layout()),
+        dcc.Tab(label="About", children=about_tab.layout()),
     ]),
     dcc.Store(id="values"),  # each district's counts and rates, for the hover panel
 ])

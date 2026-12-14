@@ -71,3 +71,9 @@ table.compare th { color: #666; font-weight: normal; }
 .mv-tiles { display: flex; gap: 2.5rem; flex-wrap: wrap; }
 .stat .big { font-size: 2rem; font-weight: 600; line-height: 1.1; color: #191919; }
 .stat .note { margin: 0; }
+
+/* About tab */
+.about { max-width: 760px; line-height: 1.5; font-size: 0.95rem; }
+.about h2 { margin: 1.4rem 0 0.4rem; }
+.about h2:first-child { margin-top: 0.4rem; }
+.about li { margin-bottom: 0.2rem; }
