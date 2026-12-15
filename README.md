@@ -6,7 +6,7 @@ The data are reports from the South Asia Terrorism Portal (SATP). The 9,921 inci
 
 ## Where it runs
 
-- **App:** CLIENT_URL (Posit Connect Cloud)
+- **App:** https://eteitelbaum-maoist-conflict-monitor.share.connect.posit.cloud/ (Posit Connect Cloud)
 - **Coding server:** https://eteitelbaum--maoist-conflict-monitor.us-east.modal.run (Modal; API docs at `/docs`). It stops after 5 minutes without a request, so the first report after a pause waits for it to start.
 
 ## What the app does
@@ -53,7 +53,7 @@ To deploy the server on Modal, see [server/README.md](server/README.md). On a ho
 
 ## Limits
 
-- The models were trained on the coders' short summaries of 2005–2016 incidents. The 2017–2026 reports are SATP's full text, which is longer, so the models flag more of them as low confidence.
+- The models were trained on the coders' short summaries of 2005–2016 incidents, while the 2017–2026 reports are SATP's full text, which is longer. The actor model is less sure of the new reports (it flags 6.5% of them as low confidence, against 4.3% of test reports); the action and target models flag about as many as on the test sets.
 - Model-coded counts are close to but not the same as hand-coded ones. A report can describe more than one incident, and the incident filter makes its own mistakes (in a 2006–2016 test it kept 299 of 300 coded reports and 44 of 300 uncoded ones).
 - Model-coded deaths are counted only in armed assaults and bombings.
 - About 4 in 10 incidents have no point on the map, because the report names nothing below the district or the match is not sure. The points are preliminary: their check used the same 100 incidents the matching rules were tuned on.

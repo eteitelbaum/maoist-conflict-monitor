@@ -42,7 +42,7 @@ def download_models():
 
 image = (
     modal.Image.debian_slim(python_version="3.12")
-    .pip_install("torch", index_url="https://download.pytorch.org/whl/cpu")  # CPU only: smaller
+    .pip_install("torch==2.15.0", index_url="https://download.pytorch.org/whl/cpu")  # CPU only: smaller
     .pip_install_from_requirements(str(SERVER / "requirements.txt"))
     .run_function(download_models)
     .add_local_dir(SERVER, "/root/server",
