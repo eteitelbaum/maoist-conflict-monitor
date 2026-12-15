@@ -1,4 +1,4 @@
-"""Build client/data/model_views.json, the numbers behind the "How the models do" tab.
+"""Build client/data/model_views.json, the numbers behind the Model Performance tab.
 
 Reads saved test-set results (several hold SATP text, so none are in this repository):
     python client/make_model_views.py ~/Documents/gw-code-satp/data/satp-production-models ~/Documents/gw-code-satp/code-satp
@@ -22,12 +22,14 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent / "server"))
+from classifiers import MARGIN_FLAG, PERPETRATOR_FLAG  # noqa: E402 -- the server's own flag rules
+
 models, code = (Path(a).expanduser() for a in sys.argv[1:3])
 CLS = models / "classifiers"
 PAPER = code / "papers"
-HERE = Path(__file__).resolve().parent
 FLAG_STATS = json.loads((HERE.parent / "server" / "flag_stats.json").read_text())
-PERPETRATOR_FLAG, MARGIN_FLAG = 0.8, 0.2  # as in server/classifiers.py
 
 
 def check(name, ours, theirs, tol=0.0006):
