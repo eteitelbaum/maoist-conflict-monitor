@@ -1,7 +1,9 @@
-"""The "Model Performance" tab: how the served models do on held-out test sets.
+"""The "Model Performance" tab: how the served models do on held-out test sets, and on new reports.
 
 Every number comes from data/model_views.json, written by make_model_views.py from the saved
-test-set predictions and the papers' result tables (totals only, no report text).
+test-set predictions and the papers' result tables, and from data/new_report_views.json, written
+by make_new_report_views.py from the 2017-2026 batch and the incident filter's check (totals only,
+no report text).
 """
 
 import json
@@ -15,6 +17,7 @@ from coder import GRID, INK, INK_2, NOT_PICKED, PICKED, pretty
 
 V = json.loads((Path(__file__).parent / "data" / "model_views.json").read_text())
 CLS, DEATHS = V["classification"], V["deaths"]
+NEW = json.loads((Path(__file__).parent / "data" / "new_report_views.json").read_text())
 
 SERVED = PICKED            # the model this app runs
 OTHER = "#9a9a9a"          # the papers' other models
@@ -22,7 +25,11 @@ SECOND = "#f47230"         # a second series (palette slot 2)
 BLUES = ["#f4f9ff", "#cce3fd", "#9dc8f7", "#6aabf1", "#338ced", "#2370cd", "#0f4a96"]  # sequential
 
 TASKS = {"perpetrator": "Actor", "action_type": "Action", "target_type": "Target",
-         "deaths": "Deaths"}
+         "deaths": "Deaths", "relevance": "Incident Filter"}
+KIND_NAMES = {"statement": "Statement", "propaganda": "Propaganda or outreach", "policy": "Policy",
+              "court": "Court", "protest": "Protest or strike call", "operation": "Operation with no result",
+              "statistics": "Statistics", "follow_up": "Follow-up", "threat": "Threat",
+              "civic_action": "State civic action", "other": "Other"}
 F1_NAMES = {"micro_f1": "micro F1", "macro_f1": "macro F1", "weighted_f1": "weighted F1"}
 DEATH_SCORES = {"mae": "Mean absolute error", "exact": "Exact match", "exact_6plus": "Exact match at 6+ deaths"}
 
@@ -32,6 +39,8 @@ def cap(text):
 
 
 def score_options(task):
+    if task == "relevance":
+        return [], None
     if task == "deaths":
         return [{"label": v, "value": k} for k, v in DEATH_SCORES.items()], "mae"
     head = CLS[task]["headline"]
@@ -47,7 +56,7 @@ def layout():
             html.Label("Model", className="ctl"),
             dcc.RadioItems(id="mv-task", options=[{"label": v, "value": k} for k, v in TASKS.items()],
                            value="perpetrator"),
-            html.Label("Score", className="ctl"),
+            html.Label("Score", className="ctl", id="mv-score-label"),
             dcc.RadioItems(id="mv-score"),
             html.P("All scores are based on held-out test sets.", className="note"),
             html.P("The classifiers are fine-tuned ConfliBERT. Deaths come from fine-tuned Flan-T5-Large, with "
@@ -197,6 +206,75 @@ def error_panel(task):
                  "correct. Recall is the share of the human labels that the model also assigned.", graph)
 
 
+def confidence_panel(task):
+    """Share of reports at or below each confidence level: test set vs new 2017-2026 reports."""
+    c = NEW["confidence"][task]
+    fig = go.Figure()
+    for key, name, color in [("test", "Test reports", SERVED), ("new", "New reports, 2017–2026", SECOND)]:
+        d = c[key]
+        fig.add_trace(go.Scatter(
+            x=c["grid"], y=d["ecdf"], mode="lines", name=f"{name} ({d['n']:,})", line=dict(color=color, width=2),
+            hovertemplate=f"{name}<br>%{{y:.1%}} at or below %{{x:.2f}}<extra></extra>"))
+    fig.add_vline(x=c["cutoff"], line=dict(color=INK_2, width=1.5, dash="dash"),
+                  annotation=dict(text="flag", font=dict(color=INK_2, size=11)), annotation_position="top")
+    full = [x for x, a, b in zip(c["grid"], c["test"]["ecdf"], c["new"]["ecdf"]) if a >= 1 and b >= 1]
+    x_range = [c["grid"][0], min(c["grid"][-1], (full[0] if full else c["grid"][-1]) + 0.03)]
+    if task == "perpetrator":
+        x_range = [c["grid"][0], 1.0]  # top probability runs to 1; keep the whole scale
+        x_title = "Top probability"
+        how = "Confidence is the top probability. Reports left of the dashed line are flagged"
+    else:
+        t = CLS[task]["served"].get("threshold") or (0.5 if task == "action_type" else 0.4)
+        x_title = f"Distance of the closest label from the {t:.2f} threshold"
+        how = ("Confidence is how far the closest label's probability is from the threshold. Reports left "
+               "of the dashed line, or with no label passing, are flagged")
+    note = (f"Share of reports at or below each confidence level, on the test set and on the 2017–2026 "
+            f"reports the incident filter calls incidents. {how}, {c['new']['flagged']:.1%} of new reports "
+            f"and {c['test']['flagged']:.1%} of test reports.")
+    return panel("Confidence on New Reports", note,
+                 styled(fig, 300, xaxis=dict(range=x_range, title=dict(text=x_title, font=dict(size=11, color=INK_2))),
+                        yaxis=dict(range=[0, 1.02], tickformat=".0%"),
+                        legend=dict(orientation="h", y=-0.3, x=0, font=dict(size=11)),
+                        margin=dict(l=0, r=10, t=20, b=70)))
+
+
+# --- Incident filter panels ----------------------------------------------------------------
+def filter_check_panel():
+    c = NEW["incident_filter"]["check_2006_2016"]
+    groups = [("coded", f"Hand-coded incidents ({c['coded']['n']})"),
+              ("uncoded", f"Reports the coders skipped ({c['uncoded']['n']})")]
+    fig = go.Figure()
+    for key, name, color in [("llm", "Llama-3.3-70B", SERVED), ("action_rule", "Action rule", OTHER)]:
+        vals = [c[g][key] / c[g]["n"] for g, _ in groups]
+        fig.add_trace(go.Bar(
+            y=[lab for _, lab in groups][::-1], x=vals[::-1], name=name, orientation="h",
+            marker=dict(color=color, cornerradius=4),
+            text=[f"{c[g][key]} of {c[g]['n']}" for g, _ in groups][::-1],
+            textposition="outside", cliponaxis=False, textfont=dict(color=INK, size=11),
+            customdata=[f"{c[g][key]} of {c[g]['n']}" for g, _ in groups][::-1],
+            hovertemplate=f"{name}<br>%{{y}}<br>%{{customdata}} called incidents<extra></extra>"))
+    return panel("Checked on 2006–2016", "SATP reports from 2006–2016, half matching a hand-coded incident and "
+                 "half matching none. The share each filter calls incidents. Some of the skipped reports look "
+                 "like incidents the coders missed.",
+                 styled(fig, 230, barmode="group", bargap=0.3, bargroupgap=0.1,
+                        xaxis=dict(range=[0, 1.18], tickformat=".0%"), yaxis=dict(ticksuffix="  "),
+                        legend=dict(orientation="h", y=-0.25, x=0, font=dict(size=11), traceorder="reversed"),
+                        margin=dict(l=0, r=10, t=10, b=60)))
+
+
+def filter_kinds_panel():
+    b = NEW["incident_filter"]["batch"]
+    kinds = b["left_out_by_kind"]
+    names = [KIND_NAMES.get(k, k) for k in kinds]
+    vals = list(kinds.values())
+    fig, kw = hbars(names, vals, [SERVED] * len(vals), lambda v: f"{v:,}",
+                    [f"{n}<br>{v:,} reports" for n, v in zip(names, vals)], x_range=[0, max(vals) * 1.15])
+    left = b["n"] - b["incidents"]
+    return panel("What It Leaves Out", f"The {left:,} of {b['n']:,} SATP reports from 2017–2026 that the filter "
+                 "says are not incidents, by what Llama reads them as. They are left off the map.",
+                 styled(fig, 40 + 24 * len(vals), **kw))
+
+
 # --- Death panels ------------------------------------------------------------------------
 def death_compare_panel(score):
     s = DEATHS["served"]
@@ -264,13 +342,31 @@ def death_grid_panel():
 
 
 # --- Callbacks ---------------------------------------------------------------------------
-@callback(Output("mv-score", "options"), Output("mv-score", "value"), Input("mv-task", "value"))
+@callback(Output("mv-score", "options"), Output("mv-score", "value"), Output("mv-score-label", "style"),
+          Input("mv-task", "value"))
 def set_scores(task):
-    return score_options(task)
+    """The score choices for the model; none (and no heading) for the incident filter."""
+    options, value = score_options(task)
+    return options, value, ({"display": "none"} if not options else {})
 
 
 @callback(Output("mv-panels", "children"), Input("mv-task", "value"), Input("mv-score", "value"))
 def draw(task, score):
+    if task == "relevance":
+        f = NEW["incident_filter"]
+        c, b = f["check_2006_2016"], f["batch"]
+        stats = [(f"{c['coded']['llm']} of {c['coded']['n']}", "hand-coded incidents kept, 2006–2016"),
+                 (f"{c['uncoded']['llm']} of {c['uncoded']['n']}", "skipped reports kept, 2006–2016"),
+                 (f"{b['incidents']:,} of {b['n']:,}", "2017–2026 reports called incidents")]
+        head = html.Div(className="panel wide", children=[
+            html.H3("Incident Filter"),
+            html.P("Llama-3.3-70B reads each report with the codebook's definition of an incident and says "
+                   "whether it is one. When Llama can't be asked, the action rule counts a report as an "
+                   "incident if the action model finds at least one action.", className="note"),
+            html.Div(className="mv-tiles", children=[
+                html.Div(className="stat", children=[html.Div(v, className="big"), html.Div(k, className="note")])
+                for v, k in stats])])
+        return [head, filter_check_panel(), filter_kinds_panel()]
     if task == "deaths":
         if score not in DEATH_SCORES:
             score = "mae"
@@ -296,4 +392,5 @@ def draw(task, score):
     return [html.Div(className="panel wide", children=[
                 html.H3(TASKS[task]),
                 tiles]),
-            compare_panel(task, score), curve_panel(task, score), label_panel(task), error_panel(task)]
+            compare_panel(task, score), curve_panel(task, score), label_panel(task), error_panel(task),
+            confidence_panel(task)]

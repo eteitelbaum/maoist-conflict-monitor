@@ -18,10 +18,10 @@ ASSETS = HERE / "assets"
 DATA = HERE / "data"
 
 # --- Incidents --------------------------------------------------------------------------
-# Two sources, chosen with the map's Data control:
+# Two sources, joined in ALL (column `coded`) so the year slider alone decides what is shown:
 #   "hand":  one row per hand-coded incident, 2005-2016, with its 2011 district ID (99 have none)
 #   "model": one row per scraped SATP entry, 2017-2026, coded by the app's server and placed in
-#            one 2011 district; only entries with at least one action (incident == 1) count
+#            one 2011 district; only entries the incident filter calls incidents (incident == 1)
 # IDs are text with leading zeros ("07"): read as numbers they would not match the shapes.
 INCIDENTS = pd.read_csv(DATA / "satp_incidents.csv",
                         dtype={"pc11_state_id": str, "pc11_district_id": str})
@@ -83,6 +83,9 @@ _model["state"] = np.where(_model["pc11_district_id"].isin(TELANGANA_DISTRICTS),
 MODEL_ENTRIES = _model  # every placed entry, incident or not
 SOURCES = {"hand": INCIDENTS, "model": _model[_model["incident"] == 1]}
 YEARS = {k: (int(v["year"].min()), int(v["year"].max())) for k, v in SOURCES.items()}
+assert YEARS["hand"][1] < YEARS["model"][0]  # the two never share a year
+ALL = pd.concat([v.assign(coded=k) for k, v in SOURCES.items()], ignore_index=True)
+FIRST_YEAR, LAST_YEAR = YEARS["hand"][0], YEARS["model"][1]
 
 # --- Colors -----------------------------------------------------------------------------
 # ColorBrewer OrRd, as in the midterm, by number of classes; grey = no incidents.
@@ -92,11 +95,10 @@ ORRD = {3: ["#fee8c8", "#fdbb84", "#e34a33"],
 EMPTY = "#eeeeee"
 
 
-def filter_incidents(state, years, perpetrator, source="hand"):
-    """Incidents from the source ("hand" or "model") in the state (or all), year range and
-    perpetrator (None = everyone)."""
-    inc = SOURCES[source]
-    out = inc[inc["year"].between(years[0], years[1])]
+def filter_incidents(state, years, perpetrator):
+    """Incidents in the state (or all), year range and perpetrator (None = everyone): hand-coded
+    for years to 2016, model-coded from 2017 (column `coded`)."""
+    out = ALL[ALL["year"].between(years[0], years[1])]
     if state != "All States":
         out = out[out["state"] == state]
     if perpetrator is not None:
@@ -136,23 +138,22 @@ def _values(inc, n_years, count, per_year):
     return out
 
 
-def district_colors(state, years, perpetrator, count, per_year, source="hand"):
+def district_colors(state, years, perpetrator, count, per_year):
     """Everything the map needs for one set of filters.
 
     Returns (table, edges, colors): table has one row per district (counts, rates, color);
     edges and colors are the legend's classes. Edges come from the districts with at least one
     incident (or death). For a single year (as when the play button steps through the years)
-    they come from every single year of the source pooled, so a color means the same number in
-    each year.
+    they come from every single year from 2005 to 2026 pooled, each from its own data (hand-coded
+    to 2016, model-coded from 2017), so a color means the same number in every year.
     """
     n_years = years[1] - years[0] + 1
-    table = _values(filter_incidents(state, years, perpetrator, source), n_years, count, per_year)
+    table = _values(filter_incidents(state, years, perpetrator), n_years, count, per_year)
     decimals = 2 if per_year else 0
 
     if n_years == 1:
-        first, last = YEARS[source]
-        pooled = pd.concat([_values(filter_incidents(state, (y, y), perpetrator, source), 1, count,
-                                    per_year)["value"] for y in range(first, last + 1)])
+        pooled = pd.concat([_values(filter_incidents(state, (y, y), perpetrator), 1, count, per_year)["value"]
+                            for y in range(FIRST_YEAR, LAST_YEAR + 1)])
     else:
         pooled = table["value"]
     if pooled.dropna().empty:

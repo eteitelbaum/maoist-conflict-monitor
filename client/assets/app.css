@@ -88,3 +88,8 @@ table.compare th { color: #666; font-weight: normal; }
 .pipeline .step.ran { border-color: #257de0; border-left: 4px solid #257de0; }
 .pipeline .step.skipped { border-style: dashed; color: #666; }
 .pipeline .arrow { align-self: center; color: #999; font-size: 1.1rem; }
+/* under the year slider: which years are hand-coded and which model-coded. --split is where the
+   line falls along the track (0 to 1); the slider's track is inset by its handle radius */
+.coded-band { position: relative; display: flex; margin: 0.3rem 25px 0.4rem; font-size: 0.75rem; color: #666; }
+.coded-band .hand { flex: 0 0 calc(var(--split) * 100%); text-align: center; border-right: 1.5px solid #999; }
+.coded-band .model { flex: 1; text-align: center; }
