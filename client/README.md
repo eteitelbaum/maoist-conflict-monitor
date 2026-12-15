@@ -1,6 +1,6 @@
 # Client
 
-Dash app with two tabs: a district map of the 9,921 hand-coded incidents, 2005–2016, and a live tab that codes a report through the server. Still to come: model-coded incidents on the map, incident points, and views of how the models did.
+Dash app with four tabs: a district map of SATP incidents, 2005–2026 (hand-coded to 2016, model-coded from 2017), with incident points and DBSCAN clusters; the models' test scores and how sure they are on new reports; a live tab that codes a report through the server; and an About tab.
 
 ## Run
 
@@ -22,10 +22,12 @@ On a host: `gunicorn --chdir client app:server`.
 
 ## Map
 
-- **Filters:** state (the map flies to it), years, action taker (Maoists, security forces, unknown); count incidents or deaths, as a total or per 100,000 people per year (2011 Census). Deaths are as coded: all sides, including attackers claimed killed; not injuries.
+- **Filters:** state (the map flies to it), years (2005–2026; the band under the slider marks hand-coded and model-coded years), action taker (Maoists, security forces, unknown); count incidents or deaths, as a total or per 100,000 people per year (2011 Census). Deaths are as coded: all sides, including attackers claimed killed; not injuries.
 - **Colors:** quantile classes of the districts with at least one incident (ColorBrewer OrRd); grey for none. For a single year, the classes come from every year pooled, so a color means the same number in each year.
 - **Play** steps through the years one at a time.
 - **Hover** a district for its name, state, incidents and deaths (totals and rates) and population.
+- **Show Points** (off at first): incidents placed at a village or town, sure matches only (`mapdata.py` says how), colored by actor. Hover for the place, click for the coded event. They sit in their own pane above the districts.
+- **Show Clusters** (off at first): DBSCAN on the points shown (haversine, 5 incidents within 10 or 25 km), each drawn as its convex hull plus 2 km.
 
 The district shapes load once from `assets/`. A filter change sends only each district's color, through the GeoJSON layer's `hideout`, and `assets/map.js` restyles the shapes already in the browser, so the map neither reloads nor flashes.
 
@@ -36,7 +38,7 @@ The district shapes load once from `assets/`. A filter change sends only each di
 - **Flags** pair an icon with words (✓ confident, ⚠ low confidence), so color is never the only cue.
 - **Deaths:** the count, which model it came from, and a ⚠ check flag when Flan-T5 and Llama disagree or Llama could not be asked. Counted only when an armed assault or bombing is found.
 - **Model vs. hand-coded:** for an unedited example, the SATP coders' labels next to the model's.
-- If the server is down or starting, the tab says so instead of failing.
+- While a report is coded, the tab says the server may take up to a minute to start. If the server is down, the tab says so instead of failing.
 
 ## Files
 

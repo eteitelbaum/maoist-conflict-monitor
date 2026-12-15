@@ -88,7 +88,10 @@ def layout():
                 "), all from held-out test sets the models never saw in training. "
                 "Edit one, or paste your own."]),
         ]),
-        dcc.Loading(type="dot", color=PICKED, parent_className="coding-wrap", children=html.Div(id="coding", className="coding",
+        dcc.Loading(parent_className="coding-wrap", custom_spinner=html.P(
+                        "Coding the report. If the server has been idle, starting it takes up to a minute.",
+                        className="note waiting"),
+                    children=html.Div(id="coding", className="coding",
                     children=[pipeline(None), html.P("Press Code It to code the report.", className="note")])),
     ])
 

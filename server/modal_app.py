@@ -5,10 +5,10 @@ Deploy from the repository root (after `pip install modal` and `modal setup`):
     modal deploy server/modal_app.py
 
 Modal builds the container from the image below: CPU PyTorch, server/requirements.txt, and the
-four models downloaded from the Hugging Face Hub into the image, so a cold start reads them from
-disk instead of downloading them. The server shuts down after SCALEDOWN seconds without a request
-and costs nothing while it is down. The first request after that waits for it to start and load
-the models.
+four models downloaded from the Hugging Face Hub into the image. The models are loaded once and
+Modal saves a memory snapshot of the container, so a cold start restores the loaded models
+instead of reading and loading them again. The server shuts down after SCALEDOWN seconds without
+a request and costs nothing while it is down. The first request after that waits for it to start.
 
 The LLM steps (incident filter and second death count) need a Modal secret named `satp-hf` with
 one key, HF_TOKEN (a fine-grained token that can only call Inference Providers). Without it the
@@ -52,8 +52,9 @@ usage = modal.Volume.from_name("satp-llm-usage", create_if_missing=True)
 app = modal.App("maoist-conflict-monitor", image=image)
 
 
-@app.function(
+@app.cls(
     cpu=2, memory=8192,
+    enable_memory_snapshot=True,
     secrets=[modal.Secret.from_name("satp-hf")],
     volumes={"/usage": usage},
     env={"SATP_LLM_USAGE_FILE": "/usage/llm_usage.json"},
@@ -62,9 +63,19 @@ app = modal.App("maoist-conflict-monitor", image=image)
     timeout=900,       # a batch of 50 reports with LLM calls can take minutes
 )
 @modal.concurrent(max_inputs=4)
-@modal.asgi_app()
-def web():
-    import sys
-    sys.path.insert(0, "/root/server")
-    from main import app as fastapi_app
-    return fastapi_app
+class Server:
+    @modal.enter(snap=True)
+    def load_models(self):
+        """Runs once, before the snapshot: the server's startup then finds the models loaded."""
+        import sys
+        sys.path.insert(0, "/root/server")
+        import main
+        from classifiers import load_all
+        from deaths import DeathCounter
+        main.models.update(load_all())
+        main.death_counter["t5"] = DeathCounter()
+
+    @modal.asgi_app(label="maoist-conflict-monitor")  # https://<workspace>--maoist-conflict-monitor.modal.run
+    def web(self):
+        import main
+        return main.app

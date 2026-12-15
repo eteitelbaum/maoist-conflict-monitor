@@ -54,8 +54,10 @@ log = logging.getLogger("uvicorn.error")
 
 @asynccontextmanager
 async def lifespan(app):
-    models.update(load_all())
-    death_counter["t5"] = DeathCounter()
+    if not models:  # on Modal they are loaded before the memory snapshot (modal_app.py)
+        models.update(load_all())
+    if "t5" not in death_counter:
+        death_counter["t5"] = DeathCounter()
     token = os.environ.get("HF_TOKEN")  # only an explicit token turns the LLM step on
     death_counter["llm"] = LLMCounter(token=token) if token else None
     death_counter["relevance"] = LLMRelevance(token=token) if token else None
