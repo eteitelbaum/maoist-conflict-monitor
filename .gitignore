@@ -13,3 +13,6 @@ venv/
 *.bin
 hf_cache/
 server/llm_usage.json
+
+# Private notes: symlink into the project-notes repo (no trailing slash, so it matches the link)
+/notes
