@@ -6,9 +6,10 @@ On a host:                      gunicorn --chdir client app:server
 Four tabs:
 - Map: a district map of the hand-coded incidents, 2005-2016, and the model-coded SATP
   entries, 2017-2026 (only those the incident filter calls incidents). One year slider covers
-  both, marked where the data change; the title and caption name the data shown. Filter changes
-  recolor the districts without resending their shapes: the shapes come once with the page, and a
-  JavaScript style function (assets/map.js) colors them from the layer's `hideout`. Two layers
+  both, marked where the data change; the title names the data shown. Filters: state, years, actor,
+  action and target. Filter changes recolor the districts without resending their shapes: the
+  shapes come once with the page, and a JavaScript style function (assets/map.js) colors them
+  from the layer's `hideout`. Two layers
   start off: incidents placed at a village or town (only sure matches), and DBSCAN clusters of them.
 - Model performance: test-set scores of the served models next to the papers' models
   (models_tab.py, from data/model_views.json).
@@ -26,13 +27,14 @@ from dash import Dash, Input, Output, State, callback, dcc, html, no_update
 import coder  # noqa: F401 -- registers the "Code a report" callbacks
 import about_tab
 import models_tab  # the "Model Performance" tab
-from mapdata import (ACTOR_COLORS, ACTOR_NAMES, EMPTY, FIRST_YEAR, INDIA_BOUNDS, LAST_YEAR, PERPETRATORS,
-                     STATE_BOUNDS, STATE_IDS, STATE_NAMES, YEARS, clusters, district_colors,
+from mapdata import (ACTIONS, ACTOR_COLORS, ACTOR_NAMES, EMPTY, FIRST_YEAR, INDIA_BOUNDS, LAST_YEAR, PERPETRATORS,
+                     STATE_BOUNDS, STATE_IDS, STATE_NAMES, TARGETS, YEARS, clusters, district_colors,
                      filter_incidents, filter_points, legend_labels, points_geojson)
 
 COUNTS = {"Incidents": "incidents", "Deaths": "deaths"}
 SCALES = {"Total": False, "Rate per 100,000 people per year": True}
 SPLIT = YEARS["model"][0]  # first model-coded year
+NO_FILTER = "all"  # the action and target dropdowns' "no filter" value
 PLAY_MS = 1200  # time on each year when playing
 
 app = Dash(__name__, title="Maoist Conflict Monitor", compress=True)
@@ -59,8 +61,16 @@ controls = html.Div(className="sidebar", children=[
                 title="Step through the years one at a time"),
     dcc.Interval(id="ticker", interval=PLAY_MS, disabled=True),
 
-    html.Label("Action Taker", className="ctl"),
+    html.Label("Actor", className="ctl"),
     dcc.RadioItems(id="perpetrator", options=list(PERPETRATORS), value="All"),
+
+    html.Label("Action", htmlFor="action", className="ctl"),
+    dcc.Dropdown(id="action", options=[{"label": "All", "value": NO_FILTER}] + [{"label": v, "value": k}
+                 for k, v in ACTIONS.items()], value=NO_FILTER, clearable=False),
+
+    html.Label("Target", htmlFor="target", className="ctl"),
+    dcc.Dropdown(id="target", options=[{"label": "All", "value": NO_FILTER}] + [{"label": v, "value": k}
+                 for k, v in TARGETS.items()], value=NO_FILTER, clearable=False),
 
     html.Label("Color Districts By", className="ctl"),
     dcc.RadioItems(id="count", options=list(COUNTS), value="Incidents"),
@@ -149,14 +159,15 @@ app.layout = html.Div(className="page", children=[
     Output("districts", "hideout"), Output("values", "data"), Output("legend", "children"),
     Output("map-title", "children"), Output("n-selected", "children"),
     Input("state", "value"), Input("years", "value"), Input("perpetrator", "value"),
-    Input("count", "value"), Input("scale", "value"),
+    Input("action", "value"), Input("target", "value"), Input("count", "value"), Input("scale", "value"),
 )
-def recolor(state, years, perp_label, count_label, scale_label):
+def recolor(state, years, perp_label, action, target, count_label, scale_label):
     """New colors for the current filters: only these go to the browser, not the shapes."""
     years = sorted(years)
     count, per_year = COUNTS[count_label], SCALES[scale_label]
     perpetrator = PERPETRATORS[perp_label]
-    table, edges, colors = district_colors(state, years, perpetrator, count, per_year)
+    action, target = (None if v == NO_FILTER else v for v in (action, target))
+    table, edges, colors = district_colors(state, years, perpetrator, count, per_year, action, target)
     hand, model = years[0] < SPLIT, years[1] >= SPLIT  # which data the years include
 
     states = None if state == "All States" else STATE_IDS[state]
@@ -170,7 +181,7 @@ def recolor(state, years, perp_label, count_label, scale_label):
     boxes.append(html.Span([html.I(style={"background": EMPTY}), f"No {count}"]))
     legend = [html.B(measure)] + boxes
 
-    inc = filter_incidents(state, years, perpetrator)
+    inc = filter_incidents(state, years, perpetrator, action, target)
     n_deaths = int(inc["total_fatalities"].sum())
     period = f"{years[0]}–{years[1]}" if years[0] != years[1] else str(years[0])
     coded = ("hand-coded" if not model else "model-coded" if not hand
@@ -184,16 +195,17 @@ def recolor(state, years, perp_label, count_label, scale_label):
     Output("points", "data"), Output("clusters", "data"), Output("point-legend", "children"),
     Output("eps-box", "hidden"),
     Input("state", "value"), Input("years", "value"), Input("perpetrator", "value"),
-    Input("layers", "value"), Input("eps", "value"),
+    Input("action", "value"), Input("target", "value"), Input("layers", "value"), Input("eps", "value"),
 )
-def points_layers(state, years, perp_label, layers, eps_km):
+def points_layers(state, years, perp_label, action, target, layers, eps_km):
     """The two layers that start off: incidents placed at a point, and DBSCAN clusters of them."""
     show_points, show_clusters = "points" in layers, "clusters" in layers
     if not (show_points or show_clusters):
         return EMPTY_LAYER, EMPTY_LAYER, [], True
     years = sorted(years)
     perpetrator = PERPETRATORS[perp_label]
-    pts = filter_points(state, years, perpetrator)
+    action, target = (None if v == NO_FILTER else v for v in (action, target))
+    pts = filter_points(state, years, perpetrator, action, target)
 
     legend = []
     if show_points:

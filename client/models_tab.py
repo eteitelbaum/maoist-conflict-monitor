@@ -18,6 +18,7 @@ from coder import GRID, INK, INK_2, NOT_PICKED, PICKED, pretty
 V = json.loads((Path(__file__).parent / "data" / "model_views.json").read_text())
 CLS, DEATHS = V["classification"], V["deaths"]
 NEW = json.loads((Path(__file__).parent / "data" / "new_report_views.json").read_text())
+GEO = json.loads((Path(__file__).parent / "data" / "geocoding_views.json").read_text())
 
 SERVED = PICKED            # the model this app runs
 OTHER = "#9a9a9a"          # the papers' other models
@@ -25,7 +26,7 @@ SECOND = "#f47230"         # a second series (palette slot 2)
 BLUES = ["#f4f9ff", "#cce3fd", "#9dc8f7", "#6aabf1", "#338ced", "#2370cd", "#0f4a96"]  # sequential
 
 TASKS = {"perpetrator": "Actor", "action_type": "Action", "target_type": "Target",
-         "deaths": "Deaths", "relevance": "Incident Filter"}
+         "deaths": "Deaths", "relevance": "Incident Filter", "geocoding": "Geocoding"}
 KIND_NAMES = {"statement": "Statement", "propaganda": "Propaganda or outreach", "policy": "Policy",
               "court": "Court", "protest": "Protest or strike call", "operation": "Operation with no result",
               "statistics": "Statistics", "follow_up": "Follow-up", "threat": "Threat",
@@ -39,7 +40,7 @@ def cap(text):
 
 
 def score_options(task):
-    if task == "relevance":
+    if task in ("relevance", "geocoding"):
         return [], None
     if task == "deaths":
         return [{"label": v, "value": k} for k, v in DEATH_SCORES.items()], "mae"
@@ -58,7 +59,7 @@ def layout():
                            value="perpetrator"),
             html.Label("Score", className="ctl", id="mv-score-label"),
             dcc.RadioItems(id="mv-score"),
-            html.P("All scores are based on held-out test sets.", className="note"),
+            html.P("Classifier and death scores are based on held-out test sets.", className="note"),
             html.P("Classification is done with fine-tuned ConfliBERT models. Death counts come from a fine-tuned " 
             "Flan-T5-Large model for smaller counts and Llama-3.3-70B for larger counts.", className="note"),
             html.P("GPT-4.1 mini is prompted with a few labeled examples (few-shot) and is not fine-tuned.",
@@ -79,6 +80,11 @@ def styled(fig, height, **kw):
     fig.update_xaxes(gridcolor=GRID, zerolinecolor=NOT_PICKED, tickfont=dict(color=INK_2, size=11))
     fig.update_yaxes(gridcolor=GRID, zerolinecolor=NOT_PICKED, tickfont=dict(color=INK_2, size=11), automargin=True)
     return dcc.Graph(figure=fig, config={"displayModeBar": False})
+
+
+def page_note(text):
+    """A note under a view's panels, full width."""
+    return html.P(text, className="note", style={"gridColumn": "1 / -1"})
 
 
 def panel(title, note, graph, wide=False):
@@ -110,7 +116,7 @@ def compare_panel(task, score):
                     x_range=[0, 1.08])
     return panel("Compared With Other Models", f"{cap(F1_NAMES[score])} on the test set. Comparison of fine-tuned ConfliBERT with other fine-tuned encoders and "
                  "GPT-4.1 mini.",
-                 styled(fig, 40 + 24 * len(rows), **kw))
+                 styled(fig, 300, **kw))  # as tall as the learning curve beside it
 
 
 def curve_panel(task, score):
@@ -221,16 +227,14 @@ def confidence_panel(task):
     x_range = [c["grid"][0], min(c["grid"][-1], (full[0] if full else c["grid"][-1]) + 0.03)]
     if task == "perpetrator":
         x_range = [c["grid"][0], 1.0]  # top probability runs to 1; keep the whole scale
-        x_title = "Top probability"
-        how = (f"Confidence is defined as the predicted probability of the most likely category. Reports "
-               f"below the {c['cutoff']:.2f} cutoff are flagged.")
+        x_title = "Predicted probability"
+        how = "Confidence is defined as the predicted probability of the most likely category."
     else:
         t = CLS[task]["served"].get("threshold") or (0.5 if task == "action_type" else 0.4)
         x_title = f"Distance of the closest label from the {t:.2f} threshold"
-        how = (f"Confidence is defined as the distance between the closest label's probability and the model's threshold ({t:.2f}). "
-               f"Reports where a label is within {c['cutoff']:.2f} of the threshold or with no label passing the threshold are flagged.")
-    note = (f"Share of reports at or below each confidence level, on the test set and on the 2017–2026 "
-            f"reports the incident filter calls incidents. {how}")
+        how = ("Confidence is defined as the distance between the closest label's probability and the "
+               f"model's threshold ({t:.2f}).")
+    note = f"Share of reports at or below each confidence level. {how} The dashed line is the low-confidence cutoff (see About)."
     return panel("Confidence on New Reports", note,
                  styled(fig, 300, xaxis=dict(range=x_range, title=dict(text=x_title, font=dict(size=11, color=INK_2))),
                         yaxis=dict(range=[0, 1.02], tickformat=".0%"),
@@ -253,9 +257,9 @@ def filter_check_panel():
             textposition="outside", cliponaxis=False, textfont=dict(color=INK, size=11),
             customdata=[f"{c[g][key]} of {c[g]['n']}" for g, _ in groups][::-1],
             hovertemplate=f"{name}<br>%{{y}}<br>%{{customdata}} called incidents<extra></extra>"))
-    return panel("Checked on 2006–2016", "SATP reports from 2006–2016, half matching a hand-coded incident and "
-                 "half matching none. The share each filter calls incidents. Some of the skipped reports look "
-                 "like incidents the coders missed.",
+    return panel("Checked on 2006–2016", "We took 600 reports from 2006–2016, half of which were deemed by our team "
+                 "to be relevant incidents. Llama keeps all but one of those kept by the team, as well as some "
+                 "incidents that appear to be ones the coders missed.",
                  styled(fig, 230, barmode="group", bargap=0.3, bargroupgap=0.1,
                         xaxis=dict(range=[0, 1.18], tickformat=".0%"), yaxis=dict(ticksuffix="  "),
                         legend=dict(orientation="h", y=-0.25, x=0, font=dict(size=11), traceorder="reversed"),
@@ -269,10 +273,114 @@ def filter_kinds_panel():
     vals = list(kinds.values())
     fig, kw = hbars(names, vals, [SERVED] * len(vals), lambda v: f"{v:,}",
                     [f"{n}<br>{v:,} reports" for n, v in zip(names, vals)], x_range=[0, max(vals) * 1.15])
-    left = b["n"] - b["incidents"]
-    return panel("What It Leaves Out", f"The {left:,} of {b['n']:,} SATP reports from 2017–2026 that the filter "
-                 "says are not incidents, by what Llama reads them as. They are left off the map.",
+    return panel("What Llama Filters Out", "A breakdown of the events Llama filters out from the 2017–2026 SATP "
+                 "reports by its own categorization of them. These events are left off the map.",
                  styled(fig, 40 + 24 * len(vals), **kw))
+
+
+def upper(band):
+    """The top of a confidence band: "under 0.60" -> 0.6, "0.60–0.80" -> 0.8, "0.95 and over" -> 1."""
+    if band.endswith("and over"):
+        return 1.0
+    return float(band.split()[-1].split("–")[-1])
+
+
+def unsure_panel(task):
+    """Share of test reports right at each confidence level, and what the low-confidence flag means."""
+    c = CLS[task]["served"]["confidence"]
+    b = [x for x in c["bands"] if x["n"]]
+    cutoff = NEW["confidence"][task]["cutoff"]
+    flagged = [x["band"] == "no label passes" or upper(x["band"]) <= cutoff for x in b]
+    fig = go.Figure(go.Bar(
+        x=[x["band"] for x in b], y=[x["right"] for x in b], width=0.6,
+        marker=dict(color=[BLUES[2] if f else SERVED for f in flagged], cornerradius=4),
+        text=[f"{x['right']:.0%}" for x in b], textposition="outside", cliponaxis=False,
+        textfont=dict(size=11, color=INK), customdata=[x["n"] for x in b],
+        hovertemplate="%{x}<br>%{y:.0%} right of %{customdata} test reports<extra></extra>"))
+    x_title = "Predicted probability" if task == "perpetrator" else "Distance of the closest label from the threshold"
+    note = "Share of test reports the model gets right at each confidence level. Reports in the light bars are flagged."
+    return panel("When the Model Is Unsure", note,
+                 styled(fig, 300, yaxis=dict(range=[0, 1.15], tickformat=".0%"),
+                        xaxis=dict(showgrid=False, title=dict(text=x_title, font=dict(size=11, color=INK_2))),
+                        margin=dict(l=0, r=10, t=20, b=40)))
+
+
+# --- Geocoding panels --------------------------------------------------------------------
+PLACED_AS = {"in": "In a village or town", "near": "Near a village or town", "limits": "Police station limits",
+             "off_map": "Not on the map"}
+PLACED_COLORS = {"in": BLUES[6], "near": BLUES[4], "limits": BLUES[2], "off_map": "#e4e4e4"}
+
+
+def placement_panel():
+    cov = GEO["coverage"]
+    rows = [("hand", "2005–2016, hand-coded"), ("model", "2017–2026, model-coded")]
+    fig = go.Figure()
+    for key, name in PLACED_AS.items():
+        counts = [cov[c][key] if key != "off_map" else cov[c]["n"] - sum(cov[c][r] for r in ("in", "near", "limits"))
+                  for c, _ in rows]
+        shares = [n / cov[c]["n"] for n, (c, _) in zip(counts, rows)]
+        fig.add_trace(go.Bar(
+            y=[lab for _, lab in rows][::-1], x=shares[::-1], name=name, orientation="h",
+            marker=dict(color=PLACED_COLORS[key]), text=[f"{v:.0%}" for v in shares][::-1],
+            textposition="inside", insidetextanchor="middle",
+            textfont=dict(color="white" if key in ("in", "near") else INK, size=11),
+            customdata=[f"{n:,} of {cov[c]['n']:,}" for n, (c, _) in zip(counts, rows)][::-1],
+            hovertemplate=f"{name}<br>%{{y}}<br>%{{customdata}} incidents<extra></extra>"))
+    return panel("Where Incidents Are Placed",
+                 "Incidents that the pipeline places in a 2011 district, by specificity of location. Incidents where "
+                 "the village or town was not mentioned or was uncertain were left off the map.",
+                 styled(fig, 190, barmode="stack", bargap=0.35, xaxis=dict(range=[0, 1], visible=False),  # each bar is 100%, labeled inside
+                        yaxis=dict(ticksuffix="  "),
+                        legend=dict(orientation="h", y=-0.35, x=0, font=dict(size=11), traceorder="normal"),
+                        margin=dict(l=0, r=10, t=10, b=60)),
+                 wide=True)
+
+
+def agreement_panel():
+    g = GEO["agreement"]["groups"]
+    names = [PLACED_AS[x["key"]] for x in g]
+    shares = [x["agree"] / x["n"] for x in g]
+    colors = [OTHER if x["key"] == "off_map" else SERVED for x in g]
+    fig, kw = hbars(names, shares, colors, lambda v: f"{v:.0%}",
+                    [f"{n}<br>{x['agree']:,} of {x['n']:,} incidents" for n, x in zip(names, g)], x_range=[0, 1.15])
+    fig.data[0].text = [f"{v:.0%} of {x['n']:,}" for v, x in zip(shares, g)][::-1]
+    return panel("Agreement With the Coders",
+                 "The share of the 2005–2016 incidents where our geocoded place has the same name as the one "
+                 "recorded by the coders.",
+                 styled(fig, 200, **kw, xaxis_tickformat=".0%"))
+
+
+def distance_panel():
+    v = GEO["validation"]
+    m = v["methods"]
+    n = v["with_point"]
+    names = [x["name"] for x in m]
+    shares = [x["within"]["5"] / n for x in m]
+    colors = [SERVED if x["key"] == "ours_km" else OTHER for x in m]
+    hover = [f"{x['name']}<br>Within 1 km: {x['within']['1']} of {n}<br>Within 5 km: {x['within']['5']} of {n}"
+             f"<br>Within 25 km: {x['within']['25']} of {n}<br>Median distance: {x['median_km']} km" for x in m]
+    fig, kw = hbars(names, shares, colors, lambda s: f"{s:.0%}", hover, x_range=[0, 1.15])
+    fig.data[0].text = [f"{x['within']['5']} of {n}" for x in m][::-1]
+    return panel("Distance From Hand-Located Points",
+                 f"For {n} incidents we located by hand, the share each method places within 5 km.",
+                 styled(fig, 200, **kw, xaxis_tickformat=".0%"))
+
+
+def geocoding_views():
+    cov, agree, val = GEO["coverage"], GEO["agreement"]["on_map"], GEO["validation"]
+    shown = sum(cov[c][r] for c in ("hand", "model") for r in ("in", "near", "limits"))
+    stats = [(f"{shown:,}", "incidents on the map, 2005–2026"),
+             (f"{agree['agree'] / agree['n']:.0%}", "of 2005–2016 points match the coders' village"),
+             (f"{val['right']} of {val['n']}", "hand-located incidents placed at the right place")]
+    head = html.Div(className="panel wide", children=[
+        html.H3("Geocoding"),
+        html.Div(className="mv-tiles", children=[
+            html.Div(className="stat", children=[html.Div(v, className="big"), html.Div(k, className="note")])
+            for v, k in stats])])
+    note = page_note("In our geocoding pipeline, GPT-4o-mini reads each report and names where the incident "
+                     "happened while code matches that place to a 2011 Census village or town. The map shows only "
+                     "sure matches. The pipeline is preliminary. See the About tab.")
+    return [head, placement_panel(), agreement_panel(), distance_panel(), note]
 
 
 # --- Death panels ------------------------------------------------------------------------
@@ -352,6 +460,8 @@ def set_scores(task):
 
 @callback(Output("mv-panels", "children"), Input("mv-task", "value"), Input("mv-score", "value"))
 def draw(task, score):
+    if task == "geocoding":
+        return geocoding_views()
     if task == "relevance":
         f = NEW["incident_filter"]
         c, b = f["check_2006_2016"], f["batch"]
@@ -360,13 +470,14 @@ def draw(task, score):
                  (f"{b['incidents']:,} of {b['n']:,}", "2017–2026 reports called incidents")]
         head = html.Div(className="panel wide", children=[
             html.H3("Incident Filter"),
-            html.P("Llama-3.3-70B reads each report with the codebook's definition of an incident and says "
-                   "whether it is one. When Llama can't be asked, the action rule counts a report as an "
-                   "incident if the action model finds at least one action.", className="note"),
             html.Div(className="mv-tiles", children=[
                 html.Div(className="stat", children=[html.Div(v, className="big"), html.Div(k, className="note")])
                 for v, k in stats])])
-        return [head, filter_check_panel(), filter_kinds_panel()]
+        note = page_note("In our pipeline, Llama-3.3-70B reads each report with the codebook's definition of an "
+                         "incident and says whether it qualifies as an incident. As a fallback, we define a rule "
+                         "whereby a report counts as an incident if the action classification model finds at least "
+                         "one action.")
+        return [head, filter_check_panel(), filter_kinds_panel(), note]
     if task == "deaths":
         if score not in DEATH_SCORES:
             score = "mae"
@@ -393,4 +504,4 @@ def draw(task, score):
                 html.H3(TASKS[task]),
                 tiles]),
             compare_panel(task, score), curve_panel(task, score), label_panel(task), error_panel(task),
-            confidence_panel(task)]
+            confidence_panel(task), unsure_panel(task)]

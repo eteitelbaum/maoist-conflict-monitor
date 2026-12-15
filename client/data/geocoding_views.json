@@ -1,0 +1,97 @@
+{
+ "coverage": {
+  "hand": {
+   "n": 9822,
+   "in": 3406,
+   "near": 1842,
+   "limits": 701
+  },
+  "model": {
+   "n": 6191,
+   "in": 1910,
+   "near": 1483,
+   "limits": 652
+  }
+ },
+ "agreement": {
+  "n": 4974,
+  "on_map": {
+   "n": 3744,
+   "agree": 3121
+  },
+  "groups": [
+   {
+    "key": "in",
+    "n": 2344,
+    "agree": 2179
+   },
+   {
+    "key": "near",
+    "n": 1104,
+    "agree": 896
+   },
+   {
+    "key": "limits",
+    "n": 296,
+    "agree": 46
+   },
+   {
+    "key": "off_map",
+    "n": 1230,
+    "agree": 189
+   }
+  ]
+ },
+ "validation": {
+  "n": 100,
+  "placed": 84,
+  "right": 79,
+  "with_point": 84,
+  "methods": [
+   {
+    "key": "ours_km",
+    "name": "Our pipeline",
+    "with_point": 79,
+    "within": {
+     "1": 52,
+     "5": 68,
+     "25": 73
+    },
+    "median_km": 0.0
+   },
+   {
+    "key": "t5_km",
+    "name": "Flan-T5 with our matching",
+    "with_point": 75,
+    "within": {
+     "1": 38,
+     "5": 57,
+     "25": 65
+    },
+    "median_km": 0.9
+   },
+   {
+    "key": "india_pin_km",
+    "name": "Original dataset's coordinates",
+    "with_point": 75,
+    "within": {
+     "1": 14,
+     "5": 22,
+     "25": 52
+    },
+    "median_km": 11.3
+   },
+   {
+    "key": "mordecai_first_km",
+    "name": "Mordecai 3.5",
+    "with_point": 74,
+    "within": {
+     "1": 10,
+     "5": 13,
+     "25": 23
+    },
+    "median_km": 67.6
+   }
+  ]
+ }
+}

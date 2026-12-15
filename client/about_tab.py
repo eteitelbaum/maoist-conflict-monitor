@@ -50,7 +50,9 @@ matches, a close name match rather than a fallback guess, with a spelling score 
 the names differ. That is 5,949 of 9,822 hand-coded incidents (61%) and 4,045 of 6,191 model-coded
 ones (65%). The rest name no place below the district or match less surely, and stay only in the
 district colors. Places given only as a forest, a park or a subdistrict are left off too, since
-their point would be the center of a large area. On 100 incidents located by hand, the pipeline
+their point would be the center of a large area. Where the coders of a 2005–2016 incident recorded a
+village, the place on the map has the same name 83% of the time (3,744 incidents), and 93% for
+incidents placed in a village or town. On 100 incidents located by hand, the pipeline
 picked a place for 84, and 81% of those were right. The sure matches were right 89% of the time and
 within 5 km 92% of the time. These checks used the same incidents the rules were tuned on, so the
 points are preliminary. The method is in

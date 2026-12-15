@@ -99,16 +99,31 @@ ORRD = {3: ["#fee8c8", "#fdbb84", "#e34a33"],
 EMPTY = "#eeeeee"
 
 
-def filter_incidents(state, years, perpetrator, rows=None):
-    """Incidents in the state (or all), year range and perpetrator (None = everyone): hand-coded
-    for years to 2016, model-coded from 2017 (column `coded`). `rows` filters another table with
-    the same columns (the points) instead of ALL."""
+# The action and target filters: one 0/1 column per label, with the same names in the hand-coded
+# and model-coded tables. An incident can have several actions and up to two targets.
+ACTIONS = {"armed_assault": "Armed assault", "arrest": "Arrest", "bombing": "Bombing",
+           "infrastructure": "Infrastructure attack", "surrender": "Surrender", "seizure": "Seizure",
+           "abduction": "Abduction"}
+TARGETS = {"civilians": "Civilians", "maoist": "Maoists", "security": "Security forces",
+           "government_officials": "Government officials", "government_infrastructure": "Government infrastructure",
+           "private_property": "Private property", "mining_company": "Mining companies", "ngos": "NGOs",
+           "non_maoist_armed_group": "Non-Maoist armed groups", "no_target": "No target (mostly surrenders)"}
+
+
+def filter_incidents(state, years, perpetrator, action=None, target=None, rows=None):
+    """Incidents in the state (or all), year range, perpetrator, action and target (None = no
+    filter): hand-coded for years to 2016, model-coded from 2017 (column `coded`). `rows` filters
+    another table with the same columns (the points) instead of ALL."""
     rows = ALL if rows is None else rows
     out = rows[rows["year"].between(years[0], years[1])]
     if state != "All States":
         out = out[out["state"] == state]
     if perpetrator is not None:
         out = out[out["perpetrator"] == perpetrator]
+    if action is not None:
+        out = out[out[action] == 1]
+    if target is not None:
+        out = out[out[target] == 1]
     return out
 
 
@@ -144,7 +159,7 @@ def _values(inc, n_years, count, per_year):
     return out
 
 
-def district_colors(state, years, perpetrator, count, per_year):
+def district_colors(state, years, perpetrator, count, per_year, action=None, target=None):
     """Everything the map needs for one set of filters.
 
     Returns (table, edges, colors): table has one row per district (counts, rates, color);
@@ -154,11 +169,12 @@ def district_colors(state, years, perpetrator, count, per_year):
     to 2016, model-coded from 2017), so a color means the same number in every year.
     """
     n_years = years[1] - years[0] + 1
-    table = _values(filter_incidents(state, years, perpetrator), n_years, count, per_year)
+    table = _values(filter_incidents(state, years, perpetrator, action, target), n_years, count, per_year)
     decimals = 2 if per_year else 0
 
     if n_years == 1:
-        pooled = pd.concat([_values(filter_incidents(state, (y, y), perpetrator), 1, count, per_year)["value"]
+        pooled = pd.concat([_values(filter_incidents(state, (y, y), perpetrator, action, target), 1, count,
+                                    per_year)["value"]
                             for y in range(FIRST_YEAR, LAST_YEAR + 1)])
     else:
         pooled = table["value"]
@@ -279,8 +295,8 @@ POINTS = _load_points()
 PLACEABLE = ALL.dropna(subset=["pc11_district_id"])
 
 
-def filter_points(state, years, perpetrator):
-    return filter_incidents(state, years, perpetrator, rows=POINTS)
+def filter_points(state, years, perpetrator, action=None, target=None):
+    return filter_incidents(state, years, perpetrator, action, target, rows=POINTS)
 
 
 def points_geojson(pts):
