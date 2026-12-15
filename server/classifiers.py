@@ -25,7 +25,7 @@ import torch
 from huggingface_hub import hf_hub_download
 from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
-HUB_USER = "eteitelbaum"
+HUB_USER = "gw-code-satp"
 TASKS = {  # task name in the API -> Hub repo
     "perpetrator": "satp-conflibert-perpetrator",
     "action_type": "satp-conflibert-action-type",

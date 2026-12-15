@@ -11,7 +11,7 @@ also list an assault). So the server runs it only when the action-type model fin
 armed assault or a bombing, and otherwise reports 0 deaths.
 
 Environment variables:
-    SATP_DEATHS_MODEL  Hub repo or local folder (default eteitelbaum/satp-flan-t5-large-deaths)
+    SATP_DEATHS_MODEL  Hub repo or local folder (default gw-code-satp/satp-flan-t5-large-deaths)
 """
 
 import os
@@ -20,7 +20,7 @@ import re
 import torch
 from transformers import AutoModelForSeq2SeqLM, AutoTokenizer
 
-DEFAULT_SOURCE = "eteitelbaum/satp-flan-t5-large-deaths"
+DEFAULT_SOURCE = "gw-code-satp/satp-flan-t5-large-deaths"
 PROMPT = "How many people were killed? Answer with only a number.\n\n{}"
 IN_SCOPE = {"armed_assault", "bombing"}
 CHECK_AT = 3  # counts this high go to an LLM check (to come); T5 is weakest there

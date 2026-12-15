@@ -4,10 +4,10 @@ FastAPI service that codes incident reports from India's Maoist insurgency. Thre
 
 | Task | Model on the Hub | Decision | Test score (paper) |
 |---|---|---|---|
-| Perpetrator (Security, Maoist, Unknown) | [satp-conflibert-perpetrator](https://huggingface.co/eteitelbaum/satp-conflibert-perpetrator) | most likely label | weighted F1 0.948 (0.951) |
-| Action type (7 labels, any number) | [satp-conflibert-action-type](https://huggingface.co/eteitelbaum/satp-conflibert-action-type) | probability > 0.5 | micro F1 0.941 (0.942) |
-| Target type (9 labels, any number) | [satp-conflibert-target-type](https://huggingface.co/eteitelbaum/satp-conflibert-target-type) | calibrated probability ≥ 0.40 | micro F1 0.853 (0.859) |
-| Deaths |  [satp-flan-t5-large-deaths](https://huggingface.co/eteitelbaum/satp-flan-t5-large-deaths) | the number in Flan-T5's answer | MAE 0.156, 95.0% exact (same) |
+| Perpetrator (Security, Maoist, Unknown) | [satp-conflibert-perpetrator](https://huggingface.co/gw-code-satp/satp-conflibert-perpetrator) | most likely label | weighted F1 0.948 (0.951) |
+| Action type (7 labels, any number) | [satp-conflibert-action-type](https://huggingface.co/gw-code-satp/satp-conflibert-action-type) | probability > 0.5 | micro F1 0.941 (0.942) |
+| Target type (9 labels, any number) | [satp-conflibert-target-type](https://huggingface.co/gw-code-satp/satp-conflibert-target-type) | calibrated probability ≥ 0.40 | micro F1 0.853 (0.859) |
+| Deaths |  [satp-flan-t5-large-deaths](https://huggingface.co/gw-code-satp/satp-flan-t5-large-deaths) | the number in Flan-T5's answer | MAE 0.156, 95.0% exact (same) |
 | Deaths, 3 or more | [Llama-3.3-70B-Instruct](https://huggingface.co/meta-llama/Llama-3.3-70B-Instruct) via Hugging Face Inference Providers | the paper's few-shot prompt (L4) | with Flan-T5: MAE 0.104, 95.9% exact |
 
 **Deaths.** Flan-T5 was trained on armed assaults and bombings only, so it runs when the action-type model finds one of those; other reports get 0 deaths with `estimated: false` (only 3% of other incidents have deaths, mostly kidnappings that also list an assault). Flan-T5 is least accurate for large counts (71% exact at 6+), so when it counts 3 or more (13% of test incidents), Llama-3.3-70B counts again with the paper's prompt (instruction and nine examples) and its count is used: 84% exact at 6+, MAE 0.079 on the validation set against 0.248 for Flan-T5 alone. The response gives both counts, `source` and `llm_status`. `check` is true when the two disagree (13% of the reports sent; Llama was right in 10 of 15 on the test set, Flan-T5 in 2) or when Llama could not be asked: no `HF_TOKEN`, the day's limit reached, no credit left (`out_of_credit`) or any other error. Then Flan-T5's count is used. Calls go one at a time, and after a failure the rest of that request skips Llama.

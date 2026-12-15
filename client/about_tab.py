@@ -88,7 +88,7 @@ time against 97% for the rest. For action the figures are 8%, 48% and 92%, and f
 - Code for the app at [github.com/gw-code-satp/maoist-conflict-monitor](https://github.com/gw-code-satp/maoist-conflict-monitor).
   Code for training the models and for the papers is in the project's other repositories at
   [github.com/gw-code-satp](https://github.com/gw-code-satp).
-  The models are on the [Hugging Face Hub](https://huggingface.co/eteitelbaum).
+  The models are on the [Hugging Face Hub](https://huggingface.co/gw-code-satp).
 """
 
 
