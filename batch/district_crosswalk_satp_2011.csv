@@ -215,7 +215,7 @@ telangana,Mahbubnagar,1,28,538,Mahbubnagar,exact,False,
 telangana,Mancherial,10,28,532,Adilabad,new_district,False,"2016, from Adilabad"
 telangana,Medak,2,28,535,Medak,exact,False,
 telangana,Medchal,2,28,537,Rangareddy,new_district,False,"2016, from Rangareddy"
-telangana,Mulugu,91,28,540,Warangal,new_district,False,"2019, from Jayashankar Bhupalpally, earlier Warangal"
+telangana,Mulugu,91,28,540,Warangal,new_district,True,"2019, mostly Warangal, but Venkatapuram and Wazeedu mandals were in Khammam in 2011"
 telangana,Nagarkurnool,2,28,538,Mahbubnagar,new_district,False,"2016, from Mahbubnagar"
 telangana,Nalgonda,4,28,539,Nalgonda,exact,False,
 telangana,Narayanpet,1,28,538,Mahbubnagar,new_district,False,"2019, from Mahbubnagar"

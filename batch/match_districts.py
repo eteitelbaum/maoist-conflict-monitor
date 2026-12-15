@@ -2,6 +2,11 @@
 
     python batch/match_districts.py ~/Documents/satp-scrape/entries.csv
 
+Also writes entry_districts_2011.csv next to the scrape (entry IDs and district IDs, no text).
+An entry is placed in a district only when its tags name exactly one 2011 district. Entries that
+name several districts are left unplaced, like entries that name none, because it is not clear
+where the event happened.
+
 Reads only the `districts` column of the scrape ("state/District;state/District"), no report
 text, and writes batch/district_crosswalk_satp_2011.csv with one row per SATP district:
 
@@ -72,7 +77,8 @@ PARENTS = {  # (state slug, SATP name) -> (2011 state ID, 2011 name, method, rev
     ("chhattisgarh", "Mohala Manpur"): ("22", "Rajnandgaon", "new_district", False, "2022, from Rajnandgaon"),
     # Telangana, districts created in 2016 and 2019 (all inside 2011 Andhra Pradesh)
     ("telangana", "Bhadradri Kothagudem"): ("28", "Khammam", "new_district", False, "2016, from Khammam"),
-    ("telangana", "Mulugu"): ("28", "Warangal", "new_district", False, "2019, from Jayashankar Bhupalpally, earlier Warangal"),
+    ("telangana", "Mulugu"): ("28", "Warangal", "new_district", True,
+                              "2019, mostly Warangal, but Venkatapuram and Wazeedu mandals were in Khammam in 2011"),
     ("telangana", "Jayashankar Bhoopalpally"): ("28", "Warangal", "new_district", True, "2016, mostly Warangal, part Karimnagar"),
     ("telangana", "Mahabubabad"): ("28", "Warangal", "new_district", True, "2016, mostly Warangal, part Khammam"),
     ("telangana", "Jangaon"): ("28", "Warangal", "new_district", True, "2016, mostly Warangal, part Nalgonda"),
@@ -157,6 +163,21 @@ def main(entries_csv):
         print("unmatched:\n" + out[~matched].to_string(index=False))
     print(f"to review: {out.review.sum()} districts, {out[out.review].entries.sum()} tags")
     print(f"wrote {path}")
+
+    # each entry: placed when its tags name exactly one 2011 district
+    key = {f"{s}/{d}": i for s, d, i in zip(out.satp_state, out.satp_district, out.pc11_district_id)}
+    e = pd.read_csv(entries_csv, usecols=["entry_id", "date", "districts", "district_source"], keep_default_na=False)
+    ids = e.districts.map(lambda c: sorted({key[x] for x in c.split(";")}) if c else [])
+    n = ids.str.len()
+    e["pc11_district_id"] = [i[0] if len(i) == 1 else "" for i in ids]
+    e["placed"] = n.map(lambda k: "one district" if k == 1 else ("several districts" if k else "no district"))
+    e["review"] = e.pc11_district_id.isin(set(out[out.review].pc11_district_id)) & e.districts.map(
+        lambda c: any(x in set((out.satp_state + "/" + out.satp_district)[out.review]) for x in c.split(";")))
+    entry_path = Path(entries_csv).with_name("entry_districts_2011.csv")
+    e[["entry_id", "date", "pc11_district_id", "placed", "district_source", "review"]].to_csv(entry_path, index=False)
+    print(e.placed.value_counts().to_string())
+    print(f"placed through a district flagged for review: {e.review.sum()}")
+    print(f"wrote {entry_path}")
 
 
 if __name__ == "__main__":
