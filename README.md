@@ -67,6 +67,7 @@ The app's code and documentation were written with Claude Code (Anthropic), dire
 
 - Incident reports from the [South Asia Terrorism Portal](https://www.satp.org).
 - The coded data and the actor, action and target models come from Teitelbaum, Shaik and Sharma (2026), ["The Limits and Promise of Automated Event Coding: Evidence from the South Asia Terrorism Portal"](https://dx.doi.org/10.2139/ssrn.6163986), SSRN Working Paper. The coded data are released under CC BY 4.0.
+- The death-count model and its evaluation come from Teitelbaum (2026), ["From Narratives to Numbers: Evaluating Automated Fatality Count Extraction for Conflict Event Data"](https://github.com/gw-code-satp/satp-death-counts), working paper presented at the APSA Virtual Research Meeting, April 2026.
 - District boundaries, population, villages and towns from SHRUG 2.2 (Asher, Lunt, Matsuura and Novosad 2021), CC BY-NC-SA 4.0. Some place points from OpenStreetMap contributors (ODbL). Map tiles by Esri.
 - Builds on the SATP coding project ([code-satp](https://github.com/gw-code-satp/code-satp), now split into the [gw-code-satp](https://github.com/gw-code-satp) repositories), including the earlier inference apps built by the project's student research assistants.
 - Final project for DATS 6401, Visualization of Complex Data, George Washington University.

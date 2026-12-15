@@ -124,6 +124,9 @@ shows, the flag marks 7% of actor codings, 8% of action and 17% of target.
   Shaik and Sharma (2026), ["The Limits and Promise of Automated Event Coding: Evidence from the
   South Asia Terrorism Portal"](https://dx.doi.org/10.2139/ssrn.6163986), SSRN Working Paper.
   The coded data are released under CC BY 4.0.
+- The death-count model and its evaluation come from Teitelbaum (2026), ["From Narratives to Numbers:
+  Evaluating Automated Fatality Count Extraction for Conflict Event Data"](https://github.com/gw-code-satp/satp-death-counts),
+  working paper presented at the APSA Virtual Research Meeting, April 2026.
 - District boundaries and population from SHRUG 2.2 (Asher, Lunt, Matsuura and Novosad 2021),
   CC BY-NC-SA 4.0. Map tiles by Esri.
 - Village and town points from SHRUG 2.2 and, for 413 places, from
