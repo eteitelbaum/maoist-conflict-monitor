@@ -34,6 +34,12 @@ class FakeLLM:
             raise self.error
         return self.answer, f'{{"fatalities": {self.answer}}}'
 
+    def judge(self, text):  # as the incident filter: self.answer is (incident, kind)
+        self.calls += 1
+        if self.error:
+            raise self.error
+        return (*self.answer, "raw")
+
 
 class PaymentRequired(Exception):
     class response:  # noqa: N801 -- shaped like huggingface_hub's HTTP errors
@@ -49,7 +55,7 @@ def client():
 @pytest.fixture(autouse=True)
 def no_real_llm(client, tmp_path):
     """Every test starts with no LLM and a fresh daily limit, whatever HF_TOKEN is set."""
-    death_counter["llm"] = None
+    death_counter["llm"] = death_counter["relevance"] = None
     death_counter["limit"] = DailyLimit(limit=10, path=tmp_path / "usage.json")
 
 
@@ -67,7 +73,7 @@ def test_health(client):
 
 def test_model_info(client):
     info = client.get("/model-info").json()
-    assert set(info) == {"perpetrator", "action_type", "target_type", "deaths"}
+    assert set(info) == {"perpetrator", "action_type", "target_type", "deaths", "relevance"}
     assert info["deaths"]["test_metrics"]["mae"] == pytest.approx(0.156)
     assert info["deaths"]["llm_step"]["enabled"] is False
     assert info["deaths"]["llm_step"]["daily_limit"] == {"limit": 10, "used_today": 0}
@@ -102,7 +108,11 @@ def test_shape_and_order(client):
         assert set(res[task]["close_calls"]) <= set(res[task]["probabilities"])
     assert res["low_confidence"] == any(res[t]["low_confidence"]
                                         for t in ("perpetrator", "action_type", "target_type"))
-    assert all(r["incident"] == bool(r["action_type"]["labels"]) for r in results)
+    for r in results:  # no LLM: the action rule
+        assert r["relevance"] == {"incident": bool(r["action_type"]["labels"]), "source": "action_rule",
+                                  "kind": None, "action_rule": bool(r["action_type"]["labels"]),
+                                  "llm_status": "no_token"}
+        assert r["incident"] == r["relevance"]["incident"]
 
 
 def test_same_answer_alone_or_in_a_batch(client):
@@ -184,3 +194,28 @@ def test_daily_limit(client, tmp_path):
     assert statuses == ["answered", "answered", "daily_limit"] and llm.calls == 2
     # the day's count survives a restart
     assert DailyLimit(limit=2, path=tmp_path / "limit.json").take() is False
+
+
+def test_incident_filter_answer_is_used(client):
+    death_counter["relevance"] = rel = FakeLLM(answer=(False, "statistics"))
+    [res] = classify(client, [ARREST])
+    assert res["relevance"]["action_rule"] and res["relevance"]["llm_status"] == "answered"
+    assert res["incident"] is False and res["relevance"]["source"] == "llm"
+    assert res["relevance"]["kind"] == "statistics" and rel.calls == 1
+    assert res["perpetrator"]["label"] == "Security"  # the other steps run either way
+
+
+def test_incident_filter_unreadable_falls_back(client):
+    death_counter["relevance"] = FakeLLM(answer=(None, None))
+    [res] = classify(client, [ARREST])
+    assert res["relevance"]["llm_status"] == "unreadable" and res["relevance"]["source"] == "action_rule"
+    assert res["incident"] is True
+
+
+def test_incident_filter_and_deaths_step_are_separate(client):
+    death_counter["relevance"] = rel = FakeLLM(error=PaymentRequired())
+    death_counter["llm"] = FakeLLM(answer=12)
+    [res] = classify(client, [BIG])
+    assert res["relevance"]["llm_status"] == "out_of_credit" and res["incident"] is True
+    assert res["deaths"]["llm_status"] == "answered" and res["deaths"]["count"] == 12
+    assert rel.calls == 1

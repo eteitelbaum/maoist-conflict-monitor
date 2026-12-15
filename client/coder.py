@@ -31,6 +31,15 @@ LLM_NOTES = {
     "error": "the Llama call failed",
 }
 
+# The incident filter's kinds, as words for the note on reports that are not incidents
+KIND_WORDS = {
+    "statistics": "a statistic or a total", "statement": "a statement", "policy": "policy news",
+    "operation": "news of an operation with no arrest, seizure or clash", "court": "court news",
+    "threat": "a threat", "protest": "a protest or a strike call", "propaganda": "propaganda or outreach",
+    "civic_action": "news of state development or welfare work",
+    "follow_up": "a later report about an earlier event", "other": "something other than an incident",
+}
+
 _rules = {}  # thresholds from the server, fetched once
 
 SPELLED = {"maoist": "Maoist", "non_maoist_armed_group": "Non-Maoist armed group"}
@@ -61,8 +70,9 @@ def layout():
         html.Div(className="coder-input", children=[
             html.H2("Code a Report With Our Pipeline"),
             html.P(className="note", children=[
-                "Pick an example or paste a report, then press Code It. Three fine-tuned ConfliBERT "
-                "models code the actor, the action and the target. When the action is an armed assault "
+                "Pick an example or paste a report, then press Code It. Llama-3.3-70B checks whether "
+                "it is an incident. Three fine-tuned ConfliBERT models code the actor, the action and "
+                "the target. When the action is an armed assault "
                 "or a bombing, Flan-T5-Large counts the deaths, and Llama-3.3-70B counts again when "
                 "Flan-T5 finds 3 or more. See the About tab for more."]),
             html.Label("Start From an Example", htmlFor="example", className="ctl"),
@@ -92,7 +102,8 @@ def pipeline(coding, llm_name="Llama-3.3-70B"):
             html.B(title), html.Span(model, className="model"), html.Span(what, className="what")])
 
     if coding is None:
-        steps = [step("Actor, Action, Target", "ConfliBERT", "codes every report"),
+        steps = [step("Incident Filter", llm_name, "checks whether the report is an incident"),
+                 step("Actor, Action, Target", "ConfliBERT", "codes every report"),
                  step("Deaths", "Flan-T5-Large", "counts deaths in armed assaults and bombings"),
                  step("Second Count", llm_name, "counts again when Flan-T5 finds 3 or more")]
     else:
@@ -111,9 +122,18 @@ def pipeline(coding, llm_name="Llama-3.3-70B"):
             llm = step("Second Count", llm_name, "not needed, under 3", False)
         else:
             llm = step("Second Count", llm_name, f"not run, {LLM_NOTES[d['llm_status']]}", False)
-        steps = [step("Actor, Action, Target", "ConfliBERT", coded, True), t5, llm]
+        r = coding.get("relevance")
+        if r is None or r["source"] == "action_rule":
+            why = LLM_NOTES.get(r["llm_status"], "no answer") if r else "not on this server"
+            filt = step("Incident Filter", llm_name, f"not run, {why}. Action rule used", False)
+        else:
+            filt = step("Incident Filter", llm_name, "an incident" if r["incident"] else "not an incident", True)
+        steps = [filt, step("Actor, Action, Target", "ConfliBERT", coded, True), t5, llm]
     arrow = html.Span("→", className="arrow")
-    return html.Div(className="pipeline", children=[steps[0], arrow, steps[1], arrow, steps[2]])
+    row = [steps[0]]
+    for s_ in steps[1:]:
+        row += [arrow, s_]
+    return html.Div(className="pipeline", children=row)
 
 
 # ------------------------------------------------------------------------------------------
@@ -238,9 +258,14 @@ def code_report(_, text, i):
 
     badges = [status("warning", "Low confidence, so check the flags below before using this coding")
               if coding["low_confidence"] else status("good", "All three classifiers are confident")]
-    if not coding.get("incident", bool(coding["action_type"]["labels"])):  # older servers lack the field
-        badges.insert(0, status("warning", "This may not be an incident. No action passes the threshold, "
-                                           "so the map leaves reports like this out."))
+    r = coding.get("relevance")
+    if not coding.get("incident", bool(coding["action_type"]["labels"])):  # older servers lack the fields
+        if r and r["source"] == "llm":
+            why = f"Llama reads it as {KIND_WORDS.get(r['kind'], 'something other than an incident')}"
+        else:
+            why = "No action passes the threshold"
+        badges.insert(0, status("warning", f"This may not be an incident. {why}, so the map leaves "
+                                           "reports like this out."))
     panels = [classifier_panel(t, coding[t], cut[t])
               for t in ("perpetrator", "action_type", "target_type")]
     side = [deaths_tile(coding["deaths"], cut["llm_model"].split("/")[-1].replace("-Instruct", ""))]

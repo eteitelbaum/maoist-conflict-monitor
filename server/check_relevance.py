@@ -27,7 +27,7 @@ from pathlib import Path
 import pandas as pd
 import requests
 
-from llm_relevance import LLMRelevance
+from llm_relevance import PROMPT_VERSION, LLMRelevance
 
 STOP = set("""
 a an and are as at be been but by for from had has have he her his in into is it its
@@ -92,7 +92,7 @@ def main():
         sample.to_csv(sample_path, index=False)
 
     # --- Llama ---
-    llm_path = out / "llm.jsonl"
+    llm_path = out / f"llm_v{PROMPT_VERSION}.jsonl"  # answers kept per prompt version
     cache = load_cache(llm_path)
     todo = [(k, t) for k, t in zip(sample.key, sample.text) if k not in cache]
     if todo:
@@ -142,7 +142,7 @@ def main():
     print(pd.crosstab([s.group, s.llm], s.action).to_string())
     print("\nLLM kinds, by group")
     print(pd.crosstab(s.kind, s.group).to_string())
-    s.drop(columns="text").to_csv(out / "results.csv", index=False)
+    s.drop(columns="text").to_csv(out / f"results_v{PROMPT_VERSION}.csv", index=False)
 
 
 if __name__ == "__main__":

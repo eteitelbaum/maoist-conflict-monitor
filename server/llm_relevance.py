@@ -22,6 +22,8 @@ from llm_deaths import DEFAULT_MODEL, DEFAULT_PROVIDER
 KINDS = ("incident", "statistics", "statement", "policy", "operation", "court", "threat", "protest",
          "propaganda", "civic_action", "follow_up", "other")
 
+PROMPT_VERSION = 2  # 1: first test, December 14, 2026
+
 INSTRUCTIONS = """You screen reports from the South Asia Terrorism Portal (SATP) timeline of India's Maoist insurgency for a dataset of incidents.
 
 An incident is a specific event, reported as news, in which at least one of these actions happened:
@@ -50,7 +52,8 @@ These are not incidents:
 - strike or bandh calls, protests, rallies and calls to boycott elections
 - posters, banners, leaflets, and Maoist outreach such as meetings with villagers or handing out goods
 - state development, welfare or civic action programmes
-- later reports about an event already reported, such as updates, investigations, funerals or compensation
+- later reports about an event already reported, such as updates, investigations, funerals, compensation, releases of hostages, escapes, or prisoners moved or produced in court
+- deaths or injuries not caused by people, such as animal attacks, accidents or illness
 
 Answer with JSON only: {"incident": true or false, "kind": K}. K is "incident" for an incident. Otherwise K is one of "statistics", "statement", "policy", "operation", "court", "threat", "protest", "propaganda", "civic_action", "follow_up", "other"."""
 
