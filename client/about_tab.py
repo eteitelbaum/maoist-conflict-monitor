@@ -85,8 +85,9 @@ time against 97% for the rest. For action the figures are 8%, 48% and 92%, and f
   The coded data are released under CC BY 4.0.
 - District boundaries and population from SHRUG 2.2 (Asher, Lunt, Matsuura and Novosad 2021),
   CC BY-NC-SA 4.0. Map tiles by Esri.
-- Code for the app at [github.com/eteitelbaum/maoist-conflict-monitor](https://github.com/eteitelbaum/maoist-conflict-monitor),
-  and for training at [github.com/eteitelbaum/code-satp](https://github.com/eteitelbaum/code-satp).
+- Code for the app at [github.com/gw-code-satp/maoist-conflict-monitor](https://github.com/gw-code-satp/maoist-conflict-monitor).
+  Code for training the models and for the papers is in the project's other repositories at
+  [github.com/gw-code-satp](https://github.com/gw-code-satp).
   The models are on the [Hugging Face Hub](https://huggingface.co/eteitelbaum).
 """
 
