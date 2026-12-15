@@ -42,6 +42,25 @@ in exactly one 2011 district, which holds for 7,483 of the 8,529. Model-coded de
 in armed assaults and bombings. Districts are colored in quantile classes, and a single year uses classes
 pooled over all years so colors compare from year to year.
 
+**Points.** The points layer places incidents at a village or town. GPT-4o-mini reads each report
+and names the places in it and where the incident happened, and code matches those names to 2011
+Census villages and towns in the incident's district, or to OpenStreetMap. For hand-coded incidents
+it reads the coders' summary, and for model-coded ones the SATP report. The map shows only sure
+matches, a close name match rather than a fallback guess, with a spelling score of at least 0.9 when
+the names differ. That is 5,949 of 9,822 hand-coded incidents (61%) and 4,045 of 6,191 model-coded
+ones (65%). The rest name no place below the district or match less surely, and stay only in the
+district colors. Places given only as a forest, a park or a subdistrict are left off too, since
+their point would be the center of a large area. On 100 incidents located by hand, the pipeline
+picked a place for 84, and 81% of those were right. The sure matches were right 89% of the time and
+within 5 km 92% of the time. These checks used the same incidents the rules were tuned on, so the
+points are preliminary. The method is in
+[satp-geocoding](https://github.com/gw-code-satp/satp-geocoding).
+
+**Clusters.** The clusters layer runs DBSCAN on the points shown, with haversine distance. A cluster
+needs at least 5 incidents within 10 or 25 km of each other, and its outline is the convex hull of
+its points plus 2 km. Clusters show where reports name places we can match, as well as where
+violence happened.
+
 ## Models
 
 **Actor, action and target.** Three ConfliBERT models, each fine-tuned on the hand-coded
@@ -100,6 +119,8 @@ shows, the flag marks 7% of actor codings, 8% of action and 17% of target.
   The coded data are released under CC BY 4.0.
 - District boundaries and population from SHRUG 2.2 (Asher, Lunt, Matsuura and Novosad 2021),
   CC BY-NC-SA 4.0. Map tiles by Esri.
+- Village and town points from SHRUG 2.2 and, for 413 places, from
+  [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL).
 - Code for the app at [github.com/gw-code-satp/maoist-conflict-monitor](https://github.com/gw-code-satp/maoist-conflict-monitor).
   Code for training the models and for the papers is in the project's other repositories at
   [github.com/gw-code-satp](https://github.com/gw-code-satp).

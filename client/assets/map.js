@@ -23,4 +23,15 @@ window.satp = Object.assign({}, window.satp, {
     stateStyle: function () {
         return {fill: false, color: "#555555", weight: 1};
     },
+    // incidents placed at a village or town: a dot in the actor's color, with a white ring
+    pointMarker: function (feature, latlng) {
+        // pane "incidents" (app.py) sits above the districts, so hovering a district can't cover the dots
+        return L.circleMarker(latlng, {radius: 4, fillColor: feature.properties.color, fillOpacity: 0.9,
+                                       color: "#ffffff", weight: 1, pane: "incidents"});
+    },
+    // DBSCAN clusters: dashed outlines in bright green, as on the Week 10 map
+    clusterStyle: function () {
+        return {fill: false, color: "#34c759", weight: 2.5,
+                dashArray: "4 3"};
+    },
 });

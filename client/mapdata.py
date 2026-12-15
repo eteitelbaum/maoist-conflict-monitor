@@ -1,8 +1,10 @@
 """Data and color logic for the district map. No Dash code here, so it can be tested alone.
 
-The map reads two things built here:
+The map reads four things built here:
   - DISTRICTS: one row per 2011 Census district (ID, name, state, population)
   - district_colors(): for the current filters, each district's value and color
+  - POINTS / filter_points(): incidents placed at a village or town, for the points layer
+  - clusters(): DBSCAN clusters of those points, as outlines
 The browser already has the district shapes (assets/districts_2011.geojson); the app sends
 it only the colors, through the GeoJSON layer's `hideout`.
 """
@@ -12,6 +14,8 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from shapely.geometry import MultiPoint, mapping
+from sklearn.cluster import DBSCAN
 
 HERE = Path(__file__).resolve().parent
 ASSETS = HERE / "assets"
@@ -95,10 +99,12 @@ ORRD = {3: ["#fee8c8", "#fdbb84", "#e34a33"],
 EMPTY = "#eeeeee"
 
 
-def filter_incidents(state, years, perpetrator):
+def filter_incidents(state, years, perpetrator, rows=None):
     """Incidents in the state (or all), year range and perpetrator (None = everyone): hand-coded
-    for years to 2016, model-coded from 2017 (column `coded`)."""
-    out = ALL[ALL["year"].between(years[0], years[1])]
+    for years to 2016, model-coded from 2017 (column `coded`). `rows` filters another table with
+    the same columns (the points) instead of ALL."""
+    rows = ALL if rows is None else rows
+    out = rows[rows["year"].between(years[0], years[1])]
     if state != "All States":
         out = out[out["state"] == state]
     if perpetrator is not None:
@@ -179,3 +185,151 @@ def legend_labels(edges, decimals):
             hi = hi - 1
         labels.append(fmt(lo) if lo == hi else f"{fmt(lo)}–{fmt(hi)}")
     return labels
+
+
+# --- Points -----------------------------------------------------------------------------
+# Incidents placed at a village or town by satp-geocoding's location pipeline
+# (batch/geocode_entries.py): the places a report names, matched to 2011 Census villages and
+# towns (SHRUG) in its district. Only sure matches are shown: not a loose fallback match, and a
+# spelling score (Jaro-Winkler and Levenshtein, averaged) of at least 0.9 when the names differ.
+# On 100 hand-checked incidents, that rule kept 64 of the 84 placed, 89% of them at the right place.
+# Places a report gives only as a subdistrict or a large area (a forest, a park) are left out too:
+# their point is the area's center, which would look more precise than the report is.
+POINT_FILES = {"hand": ("hand_coded_points_2005_2016.csv", "incident_number"),
+               "model": ("model_coded_points_2017_2026.csv", "entry_id")}
+ACTOR_COLORS = {"Maoist": "#e24d8b", "Security": "#1757ac", "Unknown": "#9887ef"}  # checked for color blindness
+OTHER_COLOR = "#777777"  # the 7 incidents with other actor codes
+ACTOR_NAMES = {"Maoist": "Maoists", "Security": "Security forces", "Unknown": "Unknown"}
+RELATIONS = {"in": "In", "near": "Near", "limits": "Police station limits of"}
+
+
+def _incident_key(x):
+    """Hand-coded incident numbers are stored as decimals ("101010701.0")."""
+    return str(int(float(x))) if pd.notna(x) else None
+
+
+# one name per action and target, for hand-coded names and the models' labels alike
+LABEL_NAMES = {
+    "armed assault": "Armed assault", "arrest": "Arrest", "bombing": "Bombing",
+    "facility/infrastructure attack": "Infrastructure attack", "infrastructure": "Infrastructure attack",
+    "hijacking/kidnapping": "Abduction", "abduction": "Abduction",
+    "seizure of money, weapons, property etc": "Seizure", "seizure": "Seizure", "surrender": "Surrender",
+    "civilians": "Civilians", "government infrastructure": "Government infrastructure",
+    "government officials": "Government officials", "government property": "Government property",
+    "maoist": "Maoists", "mining company": "Mining company", "ngos": "NGOs",
+    "non-maoist armed group": "Non-Maoist armed group", "non maoist armed group": "Non-Maoist armed group",
+    "private property": "Private property", "security": "Security forces", "unknown": "Unknown",
+}
+
+
+def _labels(row, hand_columns, model_column):
+    """Coded labels as text: the hand-coded first, second (third) columns, or the model's
+    "a|b" label list, without "No Target"."""
+    if row["coded"] == "hand":
+        names = [row[c] for c in hand_columns if isinstance(row.get(c), str)]
+    else:
+        v = row[model_column]
+        names = v.split("|") if isinstance(v, str) else []
+    keys = [n.lower().replace("_", " ") for n in names if n]
+    return ", ".join(LABEL_NAMES.get(k, k.capitalize()) for k in keys if k != "no target")
+
+
+DEATH_SIDES = {"security_fatalities": "security forces", "maoist_fatalities": "Maoists",
+               "civilian_fatalities": "civilians", "govt_official_fatalities": "officials",
+               "other_armed_grp_fatalities": "other armed groups"}
+
+
+def _deaths(row):
+    """Deaths as coded. The model counts them only in armed assaults and bombings."""
+    if row["coded"] == "model" and not (row["armed_assault"] or row["bombing"]):
+        return "Not counted for this action"
+    if pd.isna(row["total_fatalities"]):
+        return "Unknown"
+    text = f"{int(row['total_fatalities']):,}"
+    if row["coded"] == "hand" and row["total_fatalities"] > 0:  # the hand-coded split by side
+        sides = [(int(row[c]), name) for c, name in DEATH_SIDES.items() if pd.notna(row[c]) and row[c] > 0]
+        if sides:
+            text += " (" + ", ".join(f"{n:,} {name}" for n, name in sides) + ")"
+    return text
+
+
+def _load_points():
+    parts = []
+    for coded, (name, key) in POINT_FILES.items():
+        if not (DATA / name).exists():
+            continue
+        pts = pd.read_csv(DATA / name, dtype={key: str})
+        pts = pts[pts["confident"] & pts["lat"].notna() & pts["relation"].isin(list(RELATIONS))]
+        inc = SOURCES[coded].assign(coded=coded)
+        inc = inc.assign(key=inc[key].map(_incident_key) if coded == "hand" else inc[key])
+        parts.append(pts.rename(columns={key: "key"}).merge(inc, on="key"))
+    if not parts:
+        return pd.DataFrame(columns=["lat", "lon", "year", "state", "perpetrator", "coded"])
+    out = pd.concat(parts, ignore_index=True)
+    out["action"] = out.apply(_labels, axis=1, args=(["first_action", "second_action", "third_action"],
+                                                     "action_type_labels"))
+    out["target"] = out.apply(_labels, axis=1, args=(["first_target", "second_target"], "target_type_labels"))
+    out["deaths_text"] = out.apply(_deaths, axis=1)
+    out["date"] = pd.to_datetime(out["date"], utc=True, format="ISO8601").dt.strftime("%-d %b %Y")
+    return out
+
+
+POINTS = _load_points()
+# how many incidents could have a point at all (those with a district), for the caption
+PLACEABLE = ALL.dropna(subset=["pc11_district_id"])
+
+
+def filter_points(state, years, perpetrator):
+    return filter_incidents(state, years, perpetrator, rows=POINTS)
+
+
+def points_geojson(pts):
+    """One circle per incident, colored by actor: the place on hover, the coded event on click."""
+    def where(r):
+        return f"{RELATIONS.get(r.relation, r.relation.capitalize())} {r.place}"
+
+    def popup(r):
+        rows = [("Date", r.date), ("Actor", ACTOR_NAMES.get(r.perpetrator, r.perpetrator)),
+                ("Action", r.action or "None coded"), ("Target", r.target or "None coded"),
+                ("Deaths", r.deaths_text),
+                ("Coded by", "Hand" if r.coded == "hand" else "Our models")]
+        cells = "".join(f"<tr><th>{k}</th><td>{v}</td></tr>" for k, v in rows)
+        return f"<b>{where(r)}</b><table class='event'>{cells}</table>"
+
+    return {"type": "FeatureCollection", "features": [
+        {"type": "Feature", "geometry": {"type": "Point", "coordinates": [r.lon, r.lat]},  # GeoJSON is [lon, lat]
+         "properties": {"color": ACTOR_COLORS.get(r.perpetrator, OTHER_COLOR),
+                        "tooltip": where(r), "popup": popup(r)}}
+        for r in pts.itertuples()]}
+
+
+# --- DBSCAN clusters ---------------------------------------------------------------------
+# As in the Week 10 map: haversine distance, so eps is an angle (km / Earth's radius), and a
+# cluster needs MIN_SAMPLES incidents (incidents at the same village count separately).
+EARTH_KM = 6371.0
+MIN_SAMPLES = 5
+KM_PER_DEG_LAT = 110.57
+
+
+def clusters(pts, eps_km):
+    """DBSCAN clusters of the points, as GeoJSON outlines: each cluster's convex hull plus 2 km.
+    Returns (geojson, number of clusters, number of points in none)."""
+    if len(pts) < MIN_SAMPLES:
+        return {"type": "FeatureCollection", "features": []}, 0, len(pts)
+    latlon = np.radians(pts[["lat", "lon"]].to_numpy())  # haversine wants [lat, lon] in radians
+    labels = DBSCAN(eps=eps_km / EARTH_KM, min_samples=MIN_SAMPLES, metric="haversine",
+                    algorithm="ball_tree").fit_predict(latlon)
+    features = []
+    for k in range(labels.max() + 1):
+        member = pts[labels == k]
+        # buffer in km: a flat projection around the cluster's center is close enough at this size
+        lat0, lon0 = member["lat"].mean(), member["lon"].mean()
+        km_per_deg_lon = KM_PER_DEG_LAT * np.cos(np.radians(lat0))
+        xy = np.column_stack([(member["lon"] - lon0) * km_per_deg_lon, (member["lat"] - lat0) * KM_PER_DEG_LAT])
+        hull = MultiPoint(xy).convex_hull.buffer(2, quad_segs=8)
+        ring = np.asarray(hull.exterior.coords)
+        coords = np.column_stack([ring[:, 0] / km_per_deg_lon + lon0, ring[:, 1] / KM_PER_DEG_LAT + lat0])
+        features.append({"type": "Feature", "geometry": mapping(type(hull)([tuple(c) for c in coords])),
+                         "properties": {"tooltip": f"{len(member):,} incidents in this cluster"}})
+    return ({"type": "FeatureCollection", "features": features}, int(labels.max() + 1),
+            int((labels == -1).sum()))

@@ -8,7 +8,8 @@ Four tabs:
   entries, 2017-2026 (only those the incident filter calls incidents). One year slider covers
   both, marked where the data change; the title and caption name the data shown. Filter changes
   recolor the districts without resending their shapes: the shapes come once with the page, and a
-  JavaScript style function (assets/map.js) colors them from the layer's `hideout`.
+  JavaScript style function (assets/map.js) colors them from the layer's `hideout`. Two layers
+  start off: incidents placed at a village or town (only sure matches), and DBSCAN clusters of them.
 - Model performance: test-set scores of the served models next to the papers' models
   (models_tab.py, from data/model_views.json).
 - Code a report: sends a report to the coding server (SERVER_URL) and shows its answer;
@@ -25,8 +26,9 @@ from dash import Dash, Input, Output, State, callback, dcc, html, no_update
 import coder  # noqa: F401 -- registers the "Code a report" callbacks
 import about_tab
 import models_tab  # the "Model Performance" tab
-from mapdata import (EMPTY, FIRST_YEAR, INDIA_BOUNDS, LAST_YEAR, PERPETRATORS, STATE_BOUNDS, STATE_IDS,
-                     STATE_NAMES, YEARS, district_colors, filter_incidents, legend_labels)
+from mapdata import (ACTOR_COLORS, ACTOR_NAMES, EMPTY, FIRST_YEAR, INDIA_BOUNDS, LAST_YEAR, MIN_SAMPLES,
+                     PERPETRATORS, PLACEABLE, STATE_BOUNDS, STATE_IDS, STATE_NAMES, YEARS, clusters,
+                     district_colors, filter_incidents, filter_points, legend_labels, points_geojson)
 
 COUNTS = {"Incidents": "incidents", "Deaths": "deaths"}
 SCALES = {"Total": False, "Rate per 100,000 people per year": True}
@@ -48,7 +50,7 @@ controls = html.Div(className="sidebar", children=[
                  clearable=False),
 
     html.Label("Years", className="ctl"),
-    dcc.RangeSlider(id="years", min=FIRST_YEAR, max=LAST_YEAR, step=1, value=list(YEARS["hand"]),
+    dcc.RangeSlider(id="years", min=FIRST_YEAR, max=LAST_YEAR, step=1, value=[FIRST_YEAR, LAST_YEAR],
                     marks=year_marks(FIRST_YEAR, LAST_YEAR), allowCross=True),
     # where the data change: the line sits halfway between '16 and '17 on the slider's track
     html.Div(className="coded-band", style={"--split": f"{(SPLIT - 0.5 - FIRST_YEAR) / (LAST_YEAR - FIRST_YEAR):.4f}"},
@@ -66,6 +68,16 @@ controls = html.Div(className="sidebar", children=[
     html.Label("Show As", className="ctl"),
     dcc.RadioItems(id="scale", options=list(SCALES), value="Total"),
 
+    html.Label("Layers", className="ctl"),
+    dcc.Checklist(id="layers", value=[], options=[
+        {"label": "Show Points", "value": "points"},
+        {"label": "Show Clusters (DBSCAN)", "value": "clusters"}]),
+    html.Div(id="eps-box", hidden=True, children=[
+        html.Label("Cluster Radius", className="ctl"),
+        dcc.RadioItems(id="eps", options=[{"label": f"{k} km", "value": k} for k in (10, 25)], value=10,
+                       inline=True),
+    ]),
+
     html.P(id="n-selected", className="note"),
 ])
 
@@ -82,6 +94,7 @@ district_layer = dl.GeoJSON(
 state_layer = dl.GeoJSON(url=app.get_asset_url("states_2011.geojson"),
                          style={"variable": "satp.stateStyle"}, interactive=False)
 
+EMPTY_LAYER = {"type": "FeatureCollection", "features": []}
 the_map = html.Div(className="map-box", children=[
     dl.Map(id="map", bounds=INDIA_BOUNDS, zoomSnap=0.25, className="map",
            trackViewport=False,  # not needed; dash-leaflet 1.1.3 errors tracking a map started from bounds
@@ -91,6 +104,13 @@ the_map = html.Div(className="map-box", children=[
                      attribution="Tiles © Esri, boundaries from SHRUG (2011 Census)", maxZoom=16),
         district_layer,
         state_layer,
+        # points and cluster outlines in their own pane, above the districts: hovering a district
+        # brings its shape to the front of the districts' pane, which would otherwise cover them
+        dl.Pane(name="incidents", style={"zIndex": 450}, children=[
+            dl.GeoJSON(id="points", data=EMPTY_LAYER, pointToLayer={"variable": "satp.pointMarker"}),
+            # outlines over the points, unfilled so the points under them still respond to the mouse
+            dl.GeoJSON(id="clusters", data=EMPTY_LAYER, style={"variable": "satp.clusterStyle"}),
+        ]),
     ]),
     html.Div(id="info", className="info"),  # hover panel, over the map's top-right corner
 ])
@@ -101,7 +121,9 @@ map_tab = html.Div(className="body", children=[
         html.H2(id="map-title"),
         html.Div(id="legend", className="legend"),
         the_map,
+        html.Div(id="point-legend", className="legend points"),
         html.P(id="caption", className="note"),
+        html.P(id="point-note", className="note"),
     ]),
 ])
 
@@ -171,6 +193,41 @@ def recolor(state, years, perp_label, count_label, scale_label):
     title = f"{measure} by District, {period} ({coded})"
     return (hideout, values, legend, title, caption,
             f"{len(inc):,} incidents and {n_deaths:,} deaths selected")
+
+
+@callback(
+    Output("points", "data"), Output("clusters", "data"), Output("point-legend", "children"),
+    Output("point-note", "children"), Output("eps-box", "hidden"),
+    Input("state", "value"), Input("years", "value"), Input("perpetrator", "value"),
+    Input("layers", "value"), Input("eps", "value"),
+)
+def points_layers(state, years, perp_label, layers, eps_km):
+    """The two layers that start off: incidents placed at a point, and DBSCAN clusters of them."""
+    show_points, show_clusters = "points" in layers, "clusters" in layers
+    if not (show_points or show_clusters):
+        return EMPTY_LAYER, EMPTY_LAYER, [], "", True
+    years = sorted(years)
+    perpetrator = PERPETRATORS[perp_label]
+    pts = filter_points(state, years, perpetrator)
+    n_all = len(filter_incidents(state, years, perpetrator, rows=PLACEABLE))
+
+    legend, notes = [], [
+        f"Points are preliminary. {len(pts):,} of the {n_all:,} incidents selected are placed at a "
+        "village or town named in the report and matched to the 2011 Census. Only sure matches are "
+        "shown, and the rest stay in the district colors. See the About tab."]
+    if show_points:
+        legend += [html.Span([html.I(className="dot", style={"background": c}), ACTOR_NAMES[a]])
+                   for a, c in ACTOR_COLORS.items() if perpetrator in (None, a)]
+    cluster_layer = EMPTY_LAYER
+    if show_clusters:
+        cluster_layer, n_clusters, n_noise = clusters(pts, eps_km)
+        legend.append(html.Span([html.I(className="hull"), "DBSCAN cluster"]))
+        notes.append(f"Dashed outlines are DBSCAN clusters of the points, at least {MIN_SAMPLES} incidents "
+                     f"within {eps_km} km of each other. {n_clusters} clusters, and {n_noise:,} points "
+                     "in none. Clusters show where reports name places we can match, as well as where "
+                     "violence happened.")
+    return (points_geojson(pts) if show_points else EMPTY_LAYER, cluster_layer, legend,
+            " ".join(notes), not show_clusters)
 
 
 @callback(Output("map", "viewport"), Input("state", "value"), prevent_initial_call=True)

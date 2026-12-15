@@ -93,3 +93,16 @@ table.compare th { color: #666; font-weight: normal; }
 .coded-band { position: relative; display: flex; margin: 0.3rem 25px 0.4rem; font-size: 0.75rem; color: #666; }
 .coded-band .hand { flex: 0 0 calc(var(--split) * 100%); text-align: center; border-right: 1.5px solid #999; }
 .coded-band .model { flex: 1; text-align: center; }
+
+/* points and cluster key, under the map */
+.legend.points { margin: 0.4rem 0 0; }
+.legend.points:empty { display: none; }
+.legend i.dot { width: 0.8em; height: 0.8em; border-radius: 50%; border: 1px solid #ffffff;
+                box-shadow: 0 0 0 1px #bbbbbb; }
+.legend i.hull { width: 1.6em; height: 0.9em; border: 2px dashed #34c759; background: transparent; }
+
+/* the coded event, in a point's popup */
+table.event { margin-top: 0.3rem; border-collapse: collapse; font-size: 0.85rem; }
+table.event th { text-align: left; font-weight: normal; color: #666; padding: 1px 0.8em 1px 0; white-space: nowrap;
+                 vertical-align: top; }
+table.event td { padding: 1px 0; }

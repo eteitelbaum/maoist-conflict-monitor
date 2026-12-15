@@ -33,10 +33,25 @@ From the repository root:
 python -m venv .venv && source .venv/bin/activate
 pip install -r server/requirements-dev.txt
 uvicorn main:app --app-dir server        # docs at http://127.0.0.1:8000/docs
-pytest server/tests                      # 23 tests; a fake LLM, no calls
+pytest server/tests                      # 26 tests; a fake LLM, no calls
 ```
 
 `SATP_MODEL_DIR` loads the classifiers from a local folder instead of the Hub, `SATP_MODEL_REVISION` pins a Hub revision, and `SATP_DEATHS_MODEL` names another deaths model (Hub repo or folder). `HF_TOKEN` turns on the LLM step; `SATP_LLM_MODEL`, `SATP_LLM_PROVIDER`, `SATP_LLM_DAILY_LIMIT` and `SATP_LLM_USAGE_FILE` change it (see `llm_deaths.py`).
+
+## Deploy on Modal
+
+`modal_app.py` runs the same app on [Modal](https://modal.com), which builds the container itself (no Dockerfile). Once:
+
+1. Create a Modal account, then `pip install modal` and `modal setup` (signs in through the browser).
+2. In the Modal dashboard, add a secret named `satp-hf` with one key, `HF_TOKEN`: a fine-grained Hugging Face token that can only call Inference Providers.
+
+Then, from the repository root:
+
+```bash
+modal deploy server/modal_app.py         # prints the server's URL
+```
+
+The models are built into the image, so a cold start loads them from disk. The server stops after 5 minutes without a request and costs nothing while stopped; the first request after that waits for it to start (expect under a minute). One container at most, 2 CPUs and 8 GB of memory. The day's LLM call count is kept on a Modal Volume (`satp-llm-usage`), so the daily limit holds across restarts. The client finds the server through `SERVER_URL`.
 
 ## Checks that need the SATP data (not in this repository)
 
