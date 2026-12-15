@@ -59,8 +59,8 @@ def layout():
             html.Label("Score", className="ctl", id="mv-score-label"),
             dcc.RadioItems(id="mv-score"),
             html.P("All scores are based on held-out test sets.", className="note"),
-            html.P("The classifiers are fine-tuned ConfliBERT. Deaths come from fine-tuned Flan-T5-Large, with "
-                   "Llama-3.3-70B counting again when Flan-T5 finds 3 or more.", className="note"),
+            html.P("Classification is done with fine-tuned ConfliBERT models. Death counts come from a fine-tuned " 
+            "Flan-T5-Large model for smaller counts and Llama-3.3-70B for larger counts.", className="note"),
             html.P("GPT-4.1 mini is prompted with a few labeled examples (few-shot) and is not fine-tuned.",
                    className="note"),
             html.P("See the About tab for more details.", className="note"),
@@ -222,15 +222,15 @@ def confidence_panel(task):
     if task == "perpetrator":
         x_range = [c["grid"][0], 1.0]  # top probability runs to 1; keep the whole scale
         x_title = "Top probability"
-        how = "Confidence is the top probability. Reports left of the dashed line are flagged"
+        how = (f"Confidence is defined as the predicted probability of the most likely category. Reports "
+               f"below the {c['cutoff']:.2f} cutoff are flagged.")
     else:
         t = CLS[task]["served"].get("threshold") or (0.5 if task == "action_type" else 0.4)
         x_title = f"Distance of the closest label from the {t:.2f} threshold"
-        how = ("Confidence is how far the closest label's probability is from the threshold. Reports left "
-               "of the dashed line, or with no label passing, are flagged")
+        how = (f"Confidence is defined as the distance between the closest label's probability and the model's threshold ({t:.2f}). "
+               f"Reports where a label is within {c['cutoff']:.2f} of the threshold or with no label passing the threshold are flagged.")
     note = (f"Share of reports at or below each confidence level, on the test set and on the 2017–2026 "
-            f"reports the incident filter calls incidents. {how}, {c['new']['flagged']:.1%} of new reports "
-            f"and {c['test']['flagged']:.1%} of test reports.")
+            f"reports the incident filter calls incidents. {how}")
     return panel("Confidence on New Reports", note,
                  styled(fig, 300, xaxis=dict(range=x_range, title=dict(text=x_title, font=dict(size=11, color=INK_2))),
                         yaxis=dict(range=[0, 1.02], tickformat=".0%"),

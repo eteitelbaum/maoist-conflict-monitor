@@ -26,9 +26,9 @@ from dash import Dash, Input, Output, State, callback, dcc, html, no_update
 import coder  # noqa: F401 -- registers the "Code a report" callbacks
 import about_tab
 import models_tab  # the "Model Performance" tab
-from mapdata import (ACTOR_COLORS, ACTOR_NAMES, EMPTY, FIRST_YEAR, INDIA_BOUNDS, LAST_YEAR, MIN_SAMPLES,
-                     PERPETRATORS, PLACEABLE, STATE_BOUNDS, STATE_IDS, STATE_NAMES, YEARS, clusters,
-                     district_colors, filter_incidents, filter_points, legend_labels, points_geojson)
+from mapdata import (ACTOR_COLORS, ACTOR_NAMES, EMPTY, FIRST_YEAR, INDIA_BOUNDS, LAST_YEAR, PERPETRATORS,
+                     STATE_BOUNDS, STATE_IDS, STATE_NAMES, YEARS, clusters, district_colors,
+                     filter_incidents, filter_points, legend_labels, points_geojson)
 
 COUNTS = {"Incidents": "incidents", "Deaths": "deaths"}
 SCALES = {"Total": False, "Rate per 100,000 people per year": True}
@@ -122,8 +122,13 @@ map_tab = html.Div(className="body", children=[
         html.Div(id="legend", className="legend"),
         the_map,
         html.Div(id="point-legend", className="legend points"),
-        html.P(id="caption", className="note"),
-        html.P(id="point-note", className="note"),
+        html.P(id="caption", className="note", children=(
+            "Districts are shaded in quantile classes of the selected measure. Light grey denotes no incidents. "
+            f"Years to {SPLIT - 1} are hand-coded and years from {SPLIT} are coded by our models. "
+            "Deaths count all sides but not injuries. The optional points (preliminary) mark incidents "
+            "placed at a village or town, and the clusters outline DBSCAN groups of those points. See the "
+            "About tab for how incidents and deaths are counted, which ones are left off the map, and how "
+            "points and clusters are made.")),
     ]),
 ])
 
@@ -142,7 +147,7 @@ app.layout = html.Div(className="page", children=[
 # --- Callbacks ---------------------------------------------------------------------------
 @callback(
     Output("districts", "hideout"), Output("values", "data"), Output("legend", "children"),
-    Output("map-title", "children"), Output("caption", "children"), Output("n-selected", "children"),
+    Output("map-title", "children"), Output("n-selected", "children"),
     Input("state", "value"), Input("years", "value"), Input("perpetrator", "value"),
     Input("count", "value"), Input("scale", "value"),
 )
@@ -166,38 +171,18 @@ def recolor(state, years, perp_label, count_label, scale_label):
     legend = [html.B(measure)] + boxes
 
     inc = filter_incidents(state, years, perpetrator)
-    n_unmatched = int(inc["pc11_district_id"].isna().sum())
     n_deaths = int(inc["total_fatalities"].sum())
     period = f"{years[0]}–{years[1]}" if years[0] != years[1] else str(years[0])
-    what = (f"{count} per 100,000 people (2011 Census) per year, averaged over {period}"
-            if per_year else f"number of {count}, {period}")
-    classes = ("pooled over every single year, so colors compare across years"
-               if years[0] == years[1] else f"of the districts with at least one {count[:-1]}")
-    notes = []
-    if hand and model:
-        notes.append(f"Years to {SPLIT - 1} are hand-coded and years from {SPLIT} are coded by our "
-                     "models, so the two are close to but not quite the same measure.")
-    if count == "deaths":
-        notes.append("Deaths count all sides, including attackers claimed killed, but not injuries."
-                     + (" Our models count them only in armed assaults and bombings." if model else ""))
-    if hand:
-        notes.append(f"{n_unmatched} of the hand-coded incidents have no matched district and are not "
-                     "on the map.")
-    if model:
-        notes.append("Model-coded years leave out SATP reports that are not incidents, such as "
-                     "statements and statistics, and reports not placed in one district. See the About tab.")
-    caption = (f"Each district's color is its {what}. Colors are {max(len(edges) - 1, 0)} quantile "
-               f"classes {classes}, and light grey means no {count}. " + " ".join(notes))
     coded = ("hand-coded" if not model else "model-coded" if not hand
              else f"hand-coded to {SPLIT - 1}, model-coded from {SPLIT}")
     title = f"{measure} by District, {period} ({coded})"
-    return (hideout, values, legend, title, caption,
+    return (hideout, values, legend, title,
             f"{len(inc):,} incidents and {n_deaths:,} deaths selected")
 
 
 @callback(
     Output("points", "data"), Output("clusters", "data"), Output("point-legend", "children"),
-    Output("point-note", "children"), Output("eps-box", "hidden"),
+    Output("eps-box", "hidden"),
     Input("state", "value"), Input("years", "value"), Input("perpetrator", "value"),
     Input("layers", "value"), Input("eps", "value"),
 )
@@ -205,29 +190,21 @@ def points_layers(state, years, perp_label, layers, eps_km):
     """The two layers that start off: incidents placed at a point, and DBSCAN clusters of them."""
     show_points, show_clusters = "points" in layers, "clusters" in layers
     if not (show_points or show_clusters):
-        return EMPTY_LAYER, EMPTY_LAYER, [], "", True
+        return EMPTY_LAYER, EMPTY_LAYER, [], True
     years = sorted(years)
     perpetrator = PERPETRATORS[perp_label]
     pts = filter_points(state, years, perpetrator)
-    n_all = len(filter_incidents(state, years, perpetrator, rows=PLACEABLE))
 
-    legend, notes = [], [
-        f"Points are preliminary. {len(pts):,} of the {n_all:,} incidents selected are placed at a "
-        "village or town named in the report and matched to the 2011 Census. Only sure matches are "
-        "shown, and the rest stay in the district colors. See the About tab."]
+    legend = []
     if show_points:
         legend += [html.Span([html.I(className="dot", style={"background": c}), ACTOR_NAMES[a]])
                    for a, c in ACTOR_COLORS.items() if perpetrator in (None, a)]
     cluster_layer = EMPTY_LAYER
     if show_clusters:
-        cluster_layer, n_clusters, n_noise = clusters(pts, eps_km)
+        cluster_layer, _, _ = clusters(pts, eps_km)
         legend.append(html.Span([html.I(className="hull"), "DBSCAN cluster"]))
-        notes.append(f"Dashed outlines are DBSCAN clusters of the points, at least {MIN_SAMPLES} incidents "
-                     f"within {eps_km} km of each other. {n_clusters} clusters, and {n_noise:,} points "
-                     "in none. Clusters show where reports name places we can match, as well as where "
-                     "violence happened.")
     return (points_geojson(pts) if show_points else EMPTY_LAYER, cluster_layer, legend,
-            " ".join(notes), not show_clusters)
+            not show_clusters)
 
 
 @callback(Output("map", "viewport"), Input("state", "value"), prevent_initial_call=True)
