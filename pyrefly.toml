@@ -1,0 +1,7 @@
+# Pyrefly (the editor's type checker). The client and server run as scripts from their own
+# folders, and some client and batch scripts add server/ to sys.path at run time, so imports
+# like `import coder` or `from classifiers import ...` resolve from these folders.
+search-path = ["client", "server"]
+# The same light checking the editor does with no config file (without this line, a config
+# switches on full type checking, which flags pandas code all over).
+preset = "basic"
