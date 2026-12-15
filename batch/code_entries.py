@@ -8,7 +8,9 @@ server's answers are cached one line per entry in coded.jsonl in the same folder
 repository, so a stopped run picks up where it left off (--limit N codes only N more, for a test).
 
 Then it writes client/data/model_coded_2017_2026.csv: one row per entry placed in one 2011 district,
-with the coded fields only, no text. Its label columns use the hand-coded file's names.
+with the coded fields only, no text. Its label columns use the hand-coded file's names. `incident` is 1
+when the action model found at least one action, else 0: a stopgap relevance filter (satp-data
+issue #7). Entries with 0 are kept in the file, and the map leaves them out.
 
 Run the server with SATP_LLM_DAILY_LIMIT high enough for the batch (about 1 in 9 entries goes to
 the LLM). Entries whose LLM call failed keep Flan-T5's count and check=True; --retry-llm sends those
@@ -52,6 +54,7 @@ def code(entries, cache_path, server, todo):
 
 def row(entry_id, c):
     out = {"entry_id": entry_id,
+           "incident": int(bool(c["action_type"]["labels"])),
            "perpetrator": c["perpetrator"]["label"],
            "perpetrator_prob": round(max(c["perpetrator"]["probabilities"].values()), 3)}
     for task in ("action_type", "target_type"):
@@ -118,6 +121,8 @@ def main():
           f"{d.deaths_estimated.mean():.1%}; sent to the LLM {(d.llm_status != "not_needed").mean():.1%}; "
           f"deaths check {d.deaths_check.sum()}")
     failed = sum(c["deaths"]["llm_status"] in LLM_FAILED for c in cache.values())
+    print(f"incident (at least one action): {d.incident.mean():.1%} of coded entries, "
+          f"{out.incident.mean():.1%} of placed ({(out.incident == 0).sum()} placed entries marked 0)")
     if failed:
         print(f"LLM failed for {failed} entries (they keep Flan-T5's count); rerun with --retry-llm")
 

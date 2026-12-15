@@ -18,11 +18,13 @@ ASSETS = HERE / "assets"
 DATA = HERE / "data"
 
 # --- Incidents --------------------------------------------------------------------------
-# One row per hand-coded incident, 2005-2016, with its 2011 district ID (99 have none).
+# Two sources, chosen with the map's Data control:
+#   "hand":  one row per hand-coded incident, 2005-2016, with its 2011 district ID (99 have none)
+#   "model": one row per scraped SATP entry, 2017-2026, coded by the app's server and placed in
+#            one 2011 district; only entries with at least one action (incident == 1) count
 # IDs are text with leading zeros ("07"): read as numbers they would not match the shapes.
 INCIDENTS = pd.read_csv(DATA / "satp_incidents.csv",
                         dtype={"pc11_state_id": str, "pc11_district_id": str})
-FIRST_YEAR, LAST_YEAR = int(INCIDENTS["year"].min()), int(INCIDENTS["year"].max())
 
 # radio label -> value in the perpetrator column (None = everyone). "Unknown" is the third
 # label the perpetrator classifier predicts; 7 incidents with other codes show only under All.
@@ -69,6 +71,19 @@ del _shapes  # the shapes themselves stay in the browser
 STATE_NAMES = {f["properties"]["pc11_state_id"]: f["properties"]["state_name"]
                for f in json.loads((ASSETS / "states_2011.geojson").read_text())["features"]}
 
+# The model-coded entries, with the same columns the map uses. Their state is SATP's name for it,
+# from the 2011 state ID (Telangana from its ten 2011 districts, all inside Andhra Pradesh's ID).
+TELANGANA_DISTRICTS = {str(d) for d in range(532, 542)}  # Adilabad to Khammam
+_name_by_id = {ids[0]: state for state, ids in STATE_IDS.items() if state != "Telangana"}
+_model = pd.read_csv(DATA / "model_coded_2017_2026.csv", dtype={"pc11_state_id": str, "pc11_district_id": str})
+_model["pc11_state_id"] = _model["pc11_state_id"].str.zfill(2)
+_model["pc11_district_id"] = _model["pc11_district_id"].str.zfill(3)
+_model["state"] = np.where(_model["pc11_district_id"].isin(TELANGANA_DISTRICTS), "Telangana",
+                           _model["pc11_state_id"].map(lambda i: _name_by_id.get(i, STATE_NAMES.get(i))))
+MODEL_ENTRIES = _model  # every placed entry, incident or not
+SOURCES = {"hand": INCIDENTS, "model": _model[_model["incident"] == 1]}
+YEARS = {k: (int(v["year"].min()), int(v["year"].max())) for k, v in SOURCES.items()}
+
 # --- Colors -----------------------------------------------------------------------------
 # ColorBrewer OrRd, as in the midterm, by number of classes; grey = no incidents.
 ORRD = {3: ["#fee8c8", "#fdbb84", "#e34a33"],
@@ -77,9 +92,11 @@ ORRD = {3: ["#fee8c8", "#fdbb84", "#e34a33"],
 EMPTY = "#eeeeee"
 
 
-def filter_incidents(state, years, perpetrator):
-    """Incidents in the state (or all), year range and perpetrator (None = everyone)."""
-    out = INCIDENTS[INCIDENTS["year"].between(years[0], years[1])]
+def filter_incidents(state, years, perpetrator, source="hand"):
+    """Incidents from the source ("hand" or "model") in the state (or all), year range and
+    perpetrator (None = everyone)."""
+    inc = SOURCES[source]
+    out = inc[inc["year"].between(years[0], years[1])]
     if state != "All States":
         out = out[out["state"] == state]
     if perpetrator is not None:
@@ -119,21 +136,23 @@ def _values(inc, n_years, count, per_year):
     return out
 
 
-def district_colors(state, years, perpetrator, count, per_year):
+def district_colors(state, years, perpetrator, count, per_year, source="hand"):
     """Everything the map needs for one set of filters.
 
     Returns (table, edges, colors): table has one row per district (counts, rates, color);
     edges and colors are the legend's classes. Edges come from the districts with at least one
     incident (or death). For a single year (as when the play button steps through the years)
-    they come from every single year pooled, so a color means the same number in each year.
+    they come from every single year of the source pooled, so a color means the same number in
+    each year.
     """
     n_years = years[1] - years[0] + 1
-    table = _values(filter_incidents(state, years, perpetrator), n_years, count, per_year)
+    table = _values(filter_incidents(state, years, perpetrator, source), n_years, count, per_year)
     decimals = 2 if per_year else 0
 
     if n_years == 1:
-        pooled = pd.concat([_values(filter_incidents(state, (y, y), perpetrator), 1, count, per_year)["value"]
-                            for y in range(FIRST_YEAR, LAST_YEAR + 1)])
+        first, last = YEARS[source]
+        pooled = pd.concat([_values(filter_incidents(state, (y, y), perpetrator, source), 1, count,
+                                    per_year)["value"] for y in range(first, last + 1)])
     else:
         pooled = table["value"]
     if pooled.dropna().empty:

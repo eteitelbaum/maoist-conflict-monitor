@@ -102,6 +102,7 @@ def test_shape_and_order(client):
         assert set(res[task]["close_calls"]) <= set(res[task]["probabilities"])
     assert res["low_confidence"] == any(res[t]["low_confidence"]
                                         for t in ("perpetrator", "action_type", "target_type"))
+    assert all(r["incident"] == bool(r["action_type"]["labels"]) for r in results)
 
 
 def test_same_answer_alone_or_in_a_batch(client):

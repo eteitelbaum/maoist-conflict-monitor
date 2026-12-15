@@ -16,6 +16,15 @@ reports for 2005–2016 and coded 9,921 incidents, recording who acted, what the
 targeted and how many people died. These hand-coded incidents are on the map, and every model in
 the app was trained and tested on them.
 
+The model-coded data on the map are SATP's reports for 2017–2026, which no one has hand-coded.
+We collected 8,529 reports and coded each one with the app's models. Coders skipped reports that
+were not incidents, such as statements, posters and court news, but the models have no way to skip
+them. For now a report counts as an incident when the action model finds at least one action. This
+leaves out 16% of the reports, against under 1% of the hand-coded test incidents. It is a stopgap.
+Some real incidents may be left out and some other reports kept, and a model trained to tell them
+apart is planned. A report can describe more than one incident, so model-coded counts are close to
+but not the same as hand-coded ones.
+
 Deaths count everyone reported killed on all sides, including attackers claimed killed. Injuries
 are not counted.
 
@@ -24,8 +33,10 @@ all from held-out test sets.
 
 ## Map
 
-Incidents are placed in 2011 Census districts. 99 of the 9,921 could not be matched to a district
-and are left off the map. Districts are colored in quantile classes, and a single year uses classes
+Incidents are placed in 2011 Census districts. 99 of the 9,921 hand-coded incidents could not be
+matched to a district and are left off the map. A model-coded report is placed when it names a place
+in exactly one 2011 district, which holds for 7,483 of the 8,529. Model-coded deaths are counted only
+in armed assaults and bombings. Districts are colored in quantile classes, and a single year uses classes
 pooled over all years so colors compare from year to year.
 
 ## Models
@@ -73,7 +84,8 @@ The Code a Report tab flags a coding as low confidence when the actor model's to
 under 0.80, or when an action or target label's probability is within 0.20 of its threshold or no
 label passes it. On the test sets, 4% of actor codings are flagged, and they are right 44% of the
 time against 97% for the rest. For action the figures are 8%, 48% and 92%, and for target 19%,
-38% and 89%. The cutoffs were chosen on these same test sets.
+38% and 89%. The cutoffs were chosen on these same test sets. On the model-coded reports the map
+shows, the flag marks 8% of actor codings, 9% of action and 20% of target.
 
 ## Sources and Credits
 

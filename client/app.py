@@ -4,7 +4,8 @@ Run from the repository root:   python client/app.py     (http://127.0.0.1:8050)
 On a host:                      gunicorn --chdir client app:server
 
 Four tabs:
-- Map: a district map of the hand-coded incidents, 2005-2016. Filter changes recolor the
+- Map: a district map of the hand-coded incidents, 2005-2016, or of the model-coded SATP
+  entries, 2017-2026 (only those with an action, a stopgap relevance filter). Filter changes recolor the
   districts without resending their shapes: the shapes load once from assets/, and a
   JavaScript style function (assets/map.js) colors them from the layer's `hideout`.
 - Model performance: test-set scores of the served models next to the papers' models
@@ -20,25 +21,35 @@ from dash import Dash, Input, Output, State, callback, dcc, html, no_update
 import coder  # noqa: F401 -- registers the "Code a report" callbacks
 import about_tab
 import models_tab  # the "Model Performance" tab
-from mapdata import (EMPTY, FIRST_YEAR, INDIA_BOUNDS, LAST_YEAR, PERPETRATORS, STATE_BOUNDS,
-                     STATE_IDS, STATE_NAMES, district_colors, filter_incidents, legend_labels)
+from mapdata import (EMPTY, INDIA_BOUNDS, PERPETRATORS, STATE_BOUNDS, STATE_IDS, STATE_NAMES, YEARS,
+                     district_colors, filter_incidents, legend_labels)
 
 COUNTS = {"Incidents": "incidents", "Deaths": "deaths"}
 SCALES = {"Total": False, "Rate per 100,000 people per year": True}
+SOURCES = {"Hand-coded, {}–{}".format(*YEARS["hand"]): "hand",
+           "Model-coded, {}–{}".format(*YEARS["model"]): "model"}
+FIRST_YEAR, LAST_YEAR = YEARS["hand"]  # the map opens on the hand-coded incidents
 PLAY_MS = 1200  # time on each year when playing
 
 app = Dash(__name__, title="Maoist Conflict Monitor", compress=True)
 server = app.server  # for gunicorn
 
 # --- Layout ------------------------------------------------------------------------------
+def year_marks(first, last):
+    return {y: f"’{y % 100:02d}" for y in range(first, last + 1)}
+
+
 controls = html.Div(className="sidebar", children=[
+    html.Label("Data", className="ctl"),
+    dcc.RadioItems(id="source", options=list(SOURCES), value=list(SOURCES)[0]),
+
     html.Label("State", htmlFor="state", className="ctl"),
     dcc.Dropdown(id="state", options=["All States"] + sorted(STATE_IDS), value="All States",
                  clearable=False),
 
     html.Label("Years", className="ctl"),
     dcc.RangeSlider(id="years", min=FIRST_YEAR, max=LAST_YEAR, step=1, value=[FIRST_YEAR, LAST_YEAR],
-                    marks={y: f"’{y % 100:02d}" for y in range(FIRST_YEAR, LAST_YEAR + 1)},
+                    marks=year_marks(FIRST_YEAR, LAST_YEAR),
                     allowCross=True),
     html.Button("▶ Play", id="play", className="play",
                 title="Step through the years one at a time"),
@@ -92,7 +103,7 @@ map_tab = html.Div(className="body", children=[
 app.layout = html.Div(className="page", children=[
     html.H1("Maoist Conflict Monitor"),
     dcc.Tabs(className="tabs", children=[
-        dcc.Tab(label=f"Map of Incidents, {FIRST_YEAR}–{LAST_YEAR}", children=map_tab),
+        dcc.Tab(label="Map of Incidents", children=map_tab),
         dcc.Tab(label="Model Performance", children=models_tab.layout()),
         dcc.Tab(label="Code a Report", children=coder.layout()),
         dcc.Tab(label="About", children=about_tab.layout()),
@@ -102,18 +113,32 @@ app.layout = html.Div(className="page", children=[
 
 
 # --- Callbacks ---------------------------------------------------------------------------
+@callback(Output("years", "min"), Output("years", "max"), Output("years", "marks"),
+          Output("years", "value", allow_duplicate=True),
+          Output("ticker", "disabled", allow_duplicate=True),
+          Output("play", "children", allow_duplicate=True),
+          Input("source", "value"), prevent_initial_call=True)
+def switch_source(label):
+    """New year range for the chosen data, all years selected; stops the play button."""
+    first, last = YEARS[SOURCES[label]]
+    return first, last, year_marks(first, last), [first, last], True, "▶ Play"
+
+
 @callback(
     Output("districts", "hideout"), Output("values", "data"), Output("legend", "children"),
     Output("map-title", "children"), Output("caption", "children"), Output("n-selected", "children"),
     Input("state", "value"), Input("years", "value"), Input("perpetrator", "value"),
-    Input("count", "value"), Input("scale", "value"),
+    Input("count", "value"), Input("scale", "value"), Input("source", "value"),
 )
-def recolor(state, years, perp_label, count_label, scale_label):
+def recolor(state, years, perp_label, count_label, scale_label, source_label):
     """New colors for the current filters: only these go to the browser, not the shapes."""
     years = sorted(years)
     count, per_year = COUNTS[count_label], SCALES[scale_label]
     perpetrator = PERPETRATORS[perp_label]
-    table, edges, colors = district_colors(state, years, perpetrator, count, per_year)
+    source = SOURCES[source_label]
+    first, last = YEARS[source]
+    years = [min(max(y, first), last) for y in years]  # the slider may still hold the other range
+    table, edges, colors = district_colors(state, years, perpetrator, count, per_year, source)
 
     states = None if state == "All States" else STATE_IDS[state]
     hideout = {"colors": table["color"].to_dict(), "states": states}
@@ -126,7 +151,7 @@ def recolor(state, years, perp_label, count_label, scale_label):
     boxes.append(html.Span([html.I(style={"background": EMPTY}), f"No {count}"]))
     legend = [html.B(measure)] + boxes
 
-    inc = filter_incidents(state, years, perpetrator)
+    inc = filter_incidents(state, years, perpetrator, source)
     n_unmatched = int(inc["pc11_district_id"].isna().sum())
     n_deaths = int(inc["total_fatalities"].sum())
     period = f"{years[0]}–{years[1]}" if years[0] != years[1] else str(years[0])
@@ -134,11 +159,18 @@ def recolor(state, years, perp_label, count_label, scale_label):
             if per_year else f"number of {count}, {period}")
     classes = ("pooled over every single year, so colors compare across years"
                if years[0] == years[1] else f"of the districts with at least one {count[:-1]}")
-    deaths_note = (" Deaths are as coded from SATP's reports. They count all sides, including "
-                   "attackers claimed killed, but not injuries." if count == "deaths" else "")
+    if source == "hand":
+        deaths_note = (" Deaths are as coded from SATP's reports. They count all sides, including "
+                       "attackers claimed killed, but not injuries." if count == "deaths" else "")
+        left_off = (f" {n_unmatched} of the {len(inc):,} selected incidents have no matched district "
+                    "and are not on the map.")
+    else:
+        deaths_note = (" Deaths are counted only in armed assaults and bombings, on all sides but "
+                       "not injuries." if count == "deaths" else "")
+        left_off = (" Our models coded SATP's reports. Reports where they find no action are left off, "
+                    "as are reports they could not place in one district. See the About tab.")
     caption = (f"Each district's color is its {what}. Colors are {max(len(edges) - 1, 0)} quantile "
-               f"classes {classes}, and light grey means no {count}.{deaths_note} {n_unmatched} of the "
-               f"{len(inc):,} selected incidents have no matched district and are not on the map.")
+               f"classes {classes}, and light grey means no {count}.{deaths_note}{left_off}")
     title = f"{measure} by District, {period}"
     return (hideout, values, legend, title, caption,
             f"{len(inc):,} incidents and {n_deaths:,} deaths selected")
@@ -184,23 +216,24 @@ def hover_panel(feature, values, state):
 @callback(Output("ticker", "disabled"), Output("play", "children"),
           Output("years", "value", allow_duplicate=True),
           Input("play", "n_clicks"), State("ticker", "disabled"), State("years", "value"),
-          prevent_initial_call=True)
-def play_pause(_, stopped, years):
+          State("years", "min"), State("years", "max"), prevent_initial_call=True)
+def play_pause(_, stopped, years, first, last):
     """Start (from the first year, unless already stepping through single years) or pause."""
     if not stopped:
         return True, "▶ Play", no_update
-    single = years[0] == years[1] and years[0] < LAST_YEAR
-    return False, "⏸ Pause", no_update if single else [FIRST_YEAR, FIRST_YEAR]
+    single = years[0] == years[1] and years[0] < last
+    return False, "⏸ Pause", no_update if single else [first, first]
 
 
 @callback(Output("years", "value"), Output("ticker", "disabled", allow_duplicate=True),
           Output("play", "children", allow_duplicate=True),
-          Input("ticker", "n_intervals"), State("years", "value"), prevent_initial_call=True)
-def step_year(_, years):
+          Input("ticker", "n_intervals"), State("years", "value"), State("years", "max"),
+          prevent_initial_call=True)
+def step_year(_, years, last):
     """One tick: the next year; stop after the last."""
     year = years[0] + 1
-    if year >= LAST_YEAR:
-        return [LAST_YEAR, LAST_YEAR], True, "▶ Play"
+    if year >= last:
+        return [last, last], True, "▶ Play"
     return [year, year], no_update, no_update
 
 

@@ -126,6 +126,10 @@ class Coding(BaseModel):
     target_type: MultiLabel
     deaths: Deaths
     low_confidence: bool = Field(description="True when any of the three classifiers is low confidence.")
+    incident: bool = Field(description="True when the action-type model finds at least one action. A "
+                                       "stopgap relevance filter: SATP entries with no action are mostly "
+                                       "not incidents (statements, posters, court news), and the app's map "
+                                       "leaves them out.")
 
 
 class ClassifyResponse(BaseModel):
@@ -191,6 +195,7 @@ def classify(request: ClassifyRequest):
     for i in range(len(request.reports)):
         coding = {task: out[task][i] for task in out}
         coding["low_confidence"] = any(c["low_confidence"] for c in coding.values())
+        coding["incident"] = bool(coding["action_type"]["labels"])
         if i in counts:
             n, raw, _ = counts[i]
             llm_n, llm_raw, status = second.get(i, (None, None, "not_needed"))

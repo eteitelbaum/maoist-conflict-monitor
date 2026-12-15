@@ -236,13 +236,16 @@ def code_report(_, text, i):
     coding = r.json()["results"][0]
     cut = rules()
 
-    overall = (status("warning", "Low confidence, so check the flags below before using this coding")
-               if coding["low_confidence"] else status("good", "All three classifiers are confident"))
+    badges = [status("warning", "Low confidence, so check the flags below before using this coding")
+              if coding["low_confidence"] else status("good", "All three classifiers are confident")]
+    if not coding.get("incident", bool(coding["action_type"]["labels"])):  # older servers lack the field
+        badges.insert(0, status("warning", "This may not be an incident. No action passes the threshold, "
+                                           "so the map leaves reports like this out."))
     panels = [classifier_panel(t, coding[t], cut[t])
               for t in ("perpetrator", "action_type", "target_type")]
     side = [deaths_tile(coding["deaths"], cut["llm_model"].split("/")[-1].replace("-Instruct", ""))]
     if text == EXAMPLES[i]["text"].strip():
         side.append(compare_table(coding, EXAMPLES[i]["coded"]))
-    return [pipeline(coding, cut["llm_model"].split("/")[-1].replace("-Instruct", "")), overall,
+    return [pipeline(coding, cut["llm_model"].split("/")[-1].replace("-Instruct", "")), *badges,
             html.Div(className="answer", children=[
         html.Div(panels, className="charts"), html.Div(side, className="side")])]
