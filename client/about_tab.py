@@ -5,8 +5,13 @@ from dash import dcc, html
 TEXT = """
 ## About This App
 
-The Maoist Conflict Monitor maps incidents in India's Maoist insurgency and shows how well
-machine learning models code reports of them.
+The Maoist Conflict Monitor maps incidents in India's Maoist insurgency. Users can explore these events
+and conflict-related deaths across India's states and districts and over time, and filter them by actor,
+action and target. Where the data allow, incidents also appear as points, with popups giving details of
+each event. The 2005–2016 incidents were hand-coded by students at the George Washington University, and
+the 2017–2026 incidents were coded by a machine-learning pipeline described below. The Model Performance
+tab shows how well the pipeline's models do, and the Code a Report tab lets users test the pipeline on an
+SATP or similar conflict report.
 
 ## Data
 
