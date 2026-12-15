@@ -2,7 +2,7 @@
 
 Reads the test predictions saved by train_production.py (probabilities and hand codes,
 no report text), which are not in this repository:
-    python server/make_flag_stats.py ~/Documents/satp-production-models/classifiers
+    python server/make_flag_stats.py ~/Documents/gw-code-satp/data/satp-production-models/classifiers
 
 For each task: the share of test incidents flagged, the share of misses the flag catches,
 and how often flagged and unflagged incidents are right. Note the flag cutoffs were chosen

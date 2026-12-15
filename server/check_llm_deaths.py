@@ -2,10 +2,10 @@
 validation and test sets, and compare with the paper's own Llama runs.
 
 Needs files that hold SATP text, so not in this repository (folder layout as in
-~/Documents/satp-production-models/deaths):
+~/Documents/gw-code-satp/data/satp-production-models/deaths):
     paper-llm/llama3_8b_l4_{val,test}.csv   the paper's Llama outputs (with the report text)
     t5_val_predictions.csv, death_counts_flan-t5-large_predictions.csv   T5 on val and test
-    python server/check_llm_deaths.py ~/Documents/satp-production-models/deaths
+    python server/check_llm_deaths.py ~/Documents/gw-code-satp/data/satp-production-models/deaths
 Answers are cached in <folder>/router-llm/, so a rerun only calls for missing reports.
 """
 

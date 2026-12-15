@@ -1,6 +1,6 @@
 """Match SATP's district names (scraped, 2017 on) to 2011 Census districts, the map's districts.
 
-    python batch/match_districts.py ~/Documents/satp-scrape/entries.csv
+    python batch/match_districts.py ~/Documents/gw-code-satp/data/satp-scrape/entries.csv
 
 Also writes entry_districts_2011.csv next to the scrape (entry IDs and district IDs, no text).
 An entry is placed in a district only when its tags name exactly one 2011 district. Entries that

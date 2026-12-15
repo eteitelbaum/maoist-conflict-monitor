@@ -3,8 +3,8 @@
 Sends test incidents through POST /classify (in process, models from the Hub) and compares
 labels and probabilities with test_predictions.csv from train_production.py. Needs the
 SATP text (code-satp/data), which is not in this repository:
-    python server/check_test_set.py ~/Documents/code-satp/data \
-        ~/Documents/satp-production-models/classifiers --n 200
+    python server/check_test_set.py ~/Documents/gw-code-satp/code-satp/data \
+        ~/Documents/gw-code-satp/data/satp-production-models/classifiers --n 200
 """
 
 import argparse

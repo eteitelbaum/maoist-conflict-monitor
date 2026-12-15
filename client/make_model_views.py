@@ -1,7 +1,7 @@
 """Build client/data/model_views.json, the numbers behind the "How the models do" tab.
 
 Reads saved test-set results (several hold SATP text, so none are in this repository):
-    python client/make_model_views.py ~/Documents/satp-production-models ~/Documents/code-satp
+    python client/make_model_views.py ~/Documents/gw-code-satp/data/satp-production-models ~/Documents/gw-code-satp/code-satp
 
     <models>/classifiers/{perpetrator,action-type,target-type}-2ep/   served classifiers:
         test_predictions.csv (hand codes, predictions, probabilities; no text), inference_config.json

@@ -1,8 +1,8 @@
 """Check the deaths model against the paper run's saved test predictions.
 
 Needs the predictions file (it holds SATP text, so it is not in this repository):
-    python server/check_deaths.py ~/Documents/satp-production-models/deaths/death_counts_flan-t5-large_predictions.csv \
-        --model ~/Documents/satp-production-models/deaths/flan-t5-large
+    python server/check_deaths.py ~/Documents/gw-code-satp/data/satp-production-models/deaths/death_counts_flan-t5-large_predictions.csv \
+        --model ~/Documents/gw-code-satp/data/satp-production-models/deaths/flan-t5-large
 Reports how many raw outputs and counts are identical, and the test metrics.
 """
 
